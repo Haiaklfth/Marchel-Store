@@ -8,6 +8,7 @@ import Register from "../pages/Register/Register";
 import Product from "../pages/Product/Product";
 import Cart from "../pages/Cart/Cart";
 import Profile from "../pages/Profile/Profile";
+import ProductDetail from "../pages/ProductDetail/ProductDetail";
 
 function AppRoutes() {
   return (
@@ -20,6 +21,7 @@ function AppRoutes() {
           <Route path="/product" element={<Product />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
         </Route>
 
         {/* Halaman tanpa Navbar & Footer */}
