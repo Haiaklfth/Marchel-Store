@@ -1,16 +1,48 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { Heart } from "lucide-react";
 import products from "../../data/products";
 
 function ProductDetail() {
   const { id } = useParams();
 
-  // Cari produk berdasarkan ID dari URL
+  // =========================
+  // FIND PRODUCT
+  // =========================
+
   const product = products.find(
     (item) => item.id === Number(id)
   );
 
-  // Kalau produk tidak ditemukan
+  // =========================
+  // STATE
+  // =========================
+
+  const [quantity, setQuantity] = useState(1);
+
+  const [selectedColor, setSelectedColor] = useState(
+    product?.colors?.[0] || ""
+  );
+
+  const [selectedSize, setSelectedSize] = useState(
+    product?.sizes?.[0] || ""
+  );
+
+  const [isWishlisted, setIsWishlisted] = useState(() => {
+    if (!product) return false;
+
+    const wishlist =
+      JSON.parse(localStorage.getItem("wishlist")) || [];
+
+    return wishlist.some(
+      (item) => item.id === product.id
+    );
+  });
+
+  // =========================
+  // PRODUCT NOT FOUND
+  // =========================
+
   if (!product) {
     return (
       <section className="max-w-7xl mx-auto px-6 py-20 text-center">
@@ -26,20 +58,6 @@ function ProductDetail() {
   }
 
   // =========================
-  // STATE
-  // =========================
-
-  const [quantity, setQuantity] = useState(1);
-
-  const [selectedColor, setSelectedColor] = useState(
-    product.colors?.[0] || ""
-  );
-
-  const [selectedSize, setSelectedSize] = useState(
-    product.sizes?.[0] || ""
-  );
-
-  // =========================
   // QUANTITY
   // =========================
 
@@ -53,6 +71,110 @@ function ProductDetail() {
     if (quantity > 1) {
       setQuantity((prev) => prev - 1);
     }
+  };
+
+  // =========================
+  // ADD TO CART
+  // =========================
+
+  const addToCart = () => {
+    const existingCart =
+      JSON.parse(localStorage.getItem("cart")) || [];
+
+    const existingItemIndex = existingCart.findIndex(
+      (item) =>
+        item.id === product.id &&
+        item.selectedColor === selectedColor &&
+        item.selectedSize === selectedSize
+    );
+
+    let updatedCart;
+
+    if (existingItemIndex !== -1) {
+      updatedCart = [...existingCart];
+
+      const newQuantity =
+        updatedCart[existingItemIndex].quantity + quantity;
+
+      updatedCart[existingItemIndex].quantity = Math.min(
+        newQuantity,
+        product.stock
+      );
+    } else {
+      const newItem = {
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        selectedColor,
+        selectedSize,
+        quantity,
+      };
+
+      updatedCart = [...existingCart, newItem];
+    }
+
+    localStorage.setItem(
+      "cart",
+      JSON.stringify(updatedCart)
+    );
+
+    window.dispatchEvent(
+      new Event("cartUpdated")
+    );
+
+    alert("Produk berhasil ditambahkan ke keranjang!");
+  };
+
+  // =========================
+  // WISHLIST
+  // =========================
+
+  const toggleWishlist = () => {
+    const existingWishlist =
+      JSON.parse(localStorage.getItem("wishlist")) || [];
+
+    const isAlreadyWishlist = existingWishlist.some(
+      (item) => item.id === product.id
+    );
+
+    let updatedWishlist;
+
+    if (isAlreadyWishlist) {
+      updatedWishlist = existingWishlist.filter(
+        (item) => item.id !== product.id
+      );
+
+      setIsWishlisted(false);
+    } else {
+      const wishlistItem = {
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        oldPrice: product.oldPrice,
+        discount: product.discount,
+        rating: product.rating,
+        reviews: product.reviews,
+        image: product.image,
+      };
+
+      updatedWishlist = [
+        ...existingWishlist,
+        wishlistItem,
+      ];
+
+      setIsWishlisted(true);
+    }
+
+    localStorage.setItem(
+      "wishlist",
+      JSON.stringify(updatedWishlist)
+    );
+
+    window.dispatchEvent(
+      new Event("wishlistUpdated")
+    );
   };
 
   // =========================
@@ -81,6 +203,7 @@ function ProductDetail() {
         ========================== */}
 
         <div>
+
           <div className="bg-gray-50 rounded-3xl h-[550px] flex items-center justify-center overflow-hidden">
             <img
               src={product.image}
@@ -90,6 +213,7 @@ function ProductDetail() {
           </div>
 
           {/* Thumbnail */}
+
           <div className="flex gap-4 mt-4">
 
             <div className="w-20 h-20 rounded-xl border-2 border-blue-600 bg-gray-50 overflow-hidden">
@@ -105,6 +229,7 @@ function ProductDetail() {
             <div className="w-20 h-20 rounded-xl border border-gray-200 bg-gray-50"></div>
 
           </div>
+
         </div>
 
         {/* =========================
@@ -114,19 +239,23 @@ function ProductDetail() {
         <div>
 
           {/* Category */}
+
           <p className="text-blue-600 font-medium mb-3">
             {product.category}
           </p>
 
           {/* Name */}
+
           <h1 className="text-4xl font-bold text-gray-900">
             {product.name}
           </h1>
 
           {/* Rating */}
+
           <div className="flex items-center gap-3 mt-4">
 
             <div className="flex items-center gap-1">
+
               <span className="text-yellow-400 text-xl">
                 ★
               </span>
@@ -134,6 +263,7 @@ function ProductDetail() {
               <span className="font-semibold">
                 {product.rating}
               </span>
+
             </div>
 
             <span className="text-gray-400">
@@ -288,15 +418,42 @@ function ProductDetail() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
 
-            <button className="border-2 border-blue-600 text-blue-600 py-4 rounded-xl font-semibold hover:bg-blue-50 transition">
+            <button
+              onClick={addToCart}
+              className="border-2 border-blue-600 text-blue-600 py-4 rounded-xl font-semibold hover:bg-blue-50 transition"
+            >
               Tambah ke Keranjang
             </button>
 
-            <button className="bg-blue-600 text-white py-4 rounded-xl font-semibold hover:bg-blue-700 transition">
+            <button
+              className="bg-blue-600 text-white py-4 rounded-xl font-semibold hover:bg-blue-700 transition"
+            >
               Beli Sekarang
             </button>
 
           </div>
+
+          {/* =========================
+              WISHLIST BUTTON
+          ========================== */}
+
+          <button
+            onClick={toggleWishlist}
+            className={`w-full mt-4 py-4 rounded-xl font-semibold border-2 flex items-center justify-center gap-2 transition ${
+              isWishlisted
+                ? "border-red-500 bg-red-50 text-red-500"
+                : "border-gray-200 text-gray-700 hover:border-red-400 hover:text-red-500"
+            }`}
+          >
+            <Heart
+              size={20}
+              fill={isWishlisted ? "currentColor" : "none"}
+            />
+
+            {isWishlisted
+              ? "Hapus dari Wishlist"
+              : "Tambah ke Wishlist"}
+          </button>
 
         </div>
       </div>

@@ -7,8 +7,10 @@ import Login from "../pages/Login/Login";
 import Register from "../pages/Register/Register";
 import Product from "../pages/Product/Product";
 import Cart from "../pages/Cart/Cart";
+import Wishlist from "../pages/Wishlist/Wishlist";
 import Profile from "../pages/Profile/Profile";
 import ProductDetail from "../pages/ProductDetail/ProductDetail";
+ 
 
 function AppRoutes() {
   return (
@@ -20,6 +22,7 @@ function AppRoutes() {
           <Route path="/" element={<Home />} />
           <Route path="/product" element={<Product />} />
           <Route path="/cart" element={<Cart />} />
+           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/product/:id" element={<ProductDetail />} />
         </Route>
