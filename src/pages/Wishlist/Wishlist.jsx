@@ -1,3 +1,4 @@
+import { getProductImage } from "../../utils/productImage";
 import { useEffect, useState } from "react";
 import { ShoppingCart, Heart } from "lucide-react";
 
@@ -186,7 +187,11 @@ function Wishlist() {
             <div className="h-56 bg-gray-50 flex items-center justify-center">
 
               <img
-                src={item.image}
+                src={getProductImage(item.name, item.image)}
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = "/images/products/placeholder.webp";
+                    }}
                 alt={item.name}
                 className="w-full h-full object-contain p-6"
               />

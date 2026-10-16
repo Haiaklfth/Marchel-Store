@@ -9,7 +9,7 @@ const products = [
     rating: 4.9,
     reviews: 128,
     image:
-      "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80",
+      "/images/products/iphone-15-pro.webp",
   },
   {
     id: 2,
@@ -21,7 +21,7 @@ const products = [
     rating: 4.8,
     reviews: 96,
     image:
-      "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=80",
+      "/images/products/macbook-air-m2.webp",
   },
   {
     id: 3,
@@ -33,7 +33,7 @@ const products = [
     rating: 4.8,
     reviews: 214,
     image:
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
+      "/images/products/nike-air-jordan.webp",
   },
   {
     id: 4,
@@ -45,7 +45,7 @@ const products = [
     rating: 4.9,
     reviews: 187,
     image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+      "/images/products/sony-wh1000xm5.webp",
   },
   {
     id: 5,
@@ -57,7 +57,7 @@ const products = [
     rating: 4.7,
     reviews: 85,
     image:
-      "https://images.unsplash.com/photo-1527814050087-3793815479db?auto=format&fit=crop&w=800&q=80",
+      "/images/products/gaming-mouse.webp",
   },
   {
     id: 6,
@@ -69,7 +69,7 @@ const products = [
     rating: 4.6,
     reviews: 72,
     image:
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
+      "/images/products/smartwatch-sport.webp",
   },
 ];
 

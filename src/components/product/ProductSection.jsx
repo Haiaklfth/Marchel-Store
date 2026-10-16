@@ -1,4 +1,5 @@
 import ProductCard from "./ProductCard";
+import { Link } from "react-router-dom";
 
 const products = [
   {
@@ -9,7 +10,7 @@ const products = [
     discount: 13,
     rating: 4.9,
     reviews: 128,
-    image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600",
+    image: "/images/products/iphone-15-pro.webp",
   },
   {
     id: 2,
@@ -19,7 +20,7 @@ const products = [
     discount: 12,
     rating: 4.8,
     reviews: 96,
-    image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600",
+    image: "/images/products/macbook-air-m2.webp",
   },
   {
     id: 3,
@@ -29,7 +30,7 @@ const products = [
     discount: 24,
     rating: 4.8,
     reviews: 214,
-    image: "https://images.unsplash.com/photo-1552346154-21d32810aba3?w=600",
+    image: "/images/products/nike-air-jordan.webp",
   },
   {
     id: 4,
@@ -39,7 +40,7 @@ const products = [
     discount: 14,
     rating: 4.9,
     reviews: 187,
-    image: "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?w=600",
+    image: "/images/products/sony-wh1000xm5.webp",
   },
   {
     id: 5,
@@ -47,7 +48,7 @@ const products = [
     price: 8299000,
     rating: 4.9,
     reviews: 321,
-    image: "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=600",
+    image: "/images/products/playstation-5-controller.webp",
   },
   {
     id: 6,
@@ -57,7 +58,7 @@ const products = [
     discount: 14,
     rating: 4.8,
     reviews: 154,
-    image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600",
+    image: "/images/products/samsung-galaxy-s24.webp",
   },
   {
     id: 7,
@@ -67,7 +68,7 @@ const products = [
     discount: 20,
     rating: 4.7,
     reviews: 89,
-    image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600",
+    image: "/images/products/mechanical-keyboard.webp",
   },
   {
     id: 8,
@@ -75,7 +76,7 @@ const products = [
     price: 3299000,
     rating: 4.8,
     reviews: 76,
-    image: "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=600",
+    image: "/images/products/apple-watch-series-9.webp",
   },
 ];
 
@@ -99,9 +100,9 @@ function ProductSection() {
           </p>
         </div>
 
-        <button className="font-medium text-blue-600 hover:text-blue-700">
+        <Link to="/product" className="font-medium text-blue-600 hover:text-blue-700">
           Lihat Semua →
-        </button>
+        </Link>
       </div>
 
       {/* Product Grid */}

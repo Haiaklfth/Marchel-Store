@@ -1,96 +1,228 @@
+
 import { useEffect, useState } from "react";
 import { Clock, ShoppingCart } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import products from "../../data/products";
 
-const flashSaleProducts = [
-  {
-    id: 1,
-    name: "Wireless Earbuds Pro",
-    price: 399000,
-    originalPrice: 699000,
-    discount: 43,
-    stock: 12,
-    image:
-      "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=600",
-  },
-  {
-    id: 2,
-    name: "Smartwatch Sport",
-    price: 599000,
-    originalPrice: 899000,
-    discount: 33,
-    stock: 8,
-    image:
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600",
-  },
-  {
-    id: 3,
-    name: "Gaming Mouse RGB",
-    price: 299000,
-    originalPrice: 499000,
-    discount: 40,
-    stock: 15,
-    image:
-      "https://images.unsplash.com/photo-1527814050087-3793815479db?w=600",
-  },
-  {
-    id: 4,
-    name: "Sneakers Casual",
-    price: 799000,
-    originalPrice: 1199000,
-    discount: 33,
-    stock: 6,
-    image:
-      "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600",
-  },
-];
+const SALE_DURATION = 3 * 60 * 60 ; // Untuk testing. Ganti ke 3 * 60 * 60 setelah selesai.
+const TIMER_KEY = "marchelFlashSaleEnd";
+const PERIOD_KEY = "marchelFlashSalePeriod";
+const SELECTION_KEY = "marchelFlashSaleSelection";
+
+const formatRupiah = (value) =>
+  `Rp ${Number(value).toLocaleString("id-ID")}`;
+
+function shuffleProducts(items) {
+  const shuffled = [...items];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
+
+function createSaleSelection(catalog) {
+  return shuffleProducts(catalog)
+    .slice(0, Math.min(4, catalog.length))
+    .map((product) => ({
+      id: product.id,
+      discount: Math.floor(Math.random() * 21) + 15,
+    }));
+}
+
+function readSaleState(catalog) {
+  try {
+    const savedEnd = Number(localStorage.getItem(TIMER_KEY));
+    const savedPeriod = Number(localStorage.getItem(PERIOD_KEY));
+    const savedSelection = JSON.parse(
+      localStorage.getItem(SELECTION_KEY) || "null"
+    );
+
+    const validSelection =
+      Array.isArray(savedSelection) &&
+      savedSelection.length > 0 &&
+      savedSelection.every((entry) =>
+        catalog.some(
+          (product) => String(product.id) === String(entry.id)
+        )
+      );
+
+    if (
+      savedEnd > Date.now() &&
+      Number.isFinite(savedEnd) &&
+      validSelection
+    ) {
+      return {
+        endTime: savedEnd,
+        period: Number.isFinite(savedPeriod) ? savedPeriod : 0,
+        selection: savedSelection,
+      };
+    }
+  } catch (error) {
+    console.error("Gagal membaca Flash Sale:", error);
+  }
+
+  return {
+    endTime: Date.now() + SALE_DURATION * 1000,
+    period: 0,
+    selection: createSaleSelection(catalog),
+  };
+}
 
 function FlashSale() {
-  const [timeLeft, setTimeLeft] = useState({
-    hours: 2,
-    minutes: 45,
-    seconds: 30,
-  });
+  const navigate = useNavigate();
+
+  const [sale, setSale] = useState(() => readSaleState(products));
+  const [now, setNow] = useState(Date.now());
+  const [addingProduct, setAddingProduct] = useState(null);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        let { hours, minutes, seconds } = prev;
+    try {
+      localStorage.setItem(TIMER_KEY, String(sale.endTime));
+      localStorage.setItem(PERIOD_KEY, String(sale.period));
+      localStorage.setItem(
+        SELECTION_KEY,
+        JSON.stringify(sale.selection)
+      );
+    } catch (error) {
+      console.error("Gagal menyimpan periode Flash Sale:", error);
+    }
+  }, [sale]);
 
-        if (seconds > 0) {
-          seconds--;
-        } else if (minutes > 0) {
-          minutes--;
-          seconds = 59;
-        } else if (hours > 0) {
-          hours--;
-          minutes = 59;
-          seconds = 59;
-        } else {
-          return {
-            hours: 0,
-            minutes: 0,
-            seconds: 0,
-          };
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const currentTime = Date.now();
+      setNow(currentTime);
+
+      setSale((previous) => {
+        if (currentTime < previous.endTime) {
+          return previous;
         }
 
-        return { hours, minutes, seconds };
+        const elapsedPeriods = Math.max(
+          1,
+          Math.floor(
+            (currentTime - previous.endTime) /
+              (SALE_DURATION * 1000)
+          ) + 1
+        );
+
+        return {
+          endTime:
+            previous.endTime +
+            elapsedPeriods * SALE_DURATION * 1000,
+          period: previous.period + elapsedPeriods,
+          selection: createSaleSelection(products),
+        };
       });
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, []);
+
+  const remaining = Math.max(
+    0,
+    Math.ceil((sale.endTime - now) / 1000)
+  );
+
+  const hours = Math.floor(remaining / 3600);
+  const minutes = Math.floor((remaining % 3600) / 60);
+  const seconds = remaining % 60;
+
+  const flashSaleProducts = sale.selection
+    .map((selection) => {
+      const product = products.find(
+        (item) => String(item.id) === String(selection.id)
+      );
+
+      if (!product) return null;
+
+      const originalPrice = Number(product.price) || 0;
+      const discount = selection.discount;
+      const salePrice = Math.round(
+        originalPrice * (1 - discount / 100)
+      );
+
+      return {
+        ...product,
+        originalPrice,
+        price: salePrice,
+        discount,
+        stock: Number(product.stock ?? 10),
+      };
+    })
+    .filter(Boolean);
+
+  const handleBuyNow = (product) => {
+    if (product.stock <= 0) {
+      window.alert("Maaf, produk ini sedang habis.");
+      return;
+    }
+
+    try {
+      const savedCart = JSON.parse(
+        localStorage.getItem("cart") || "[]"
+      );
+
+      if (!Array.isArray(savedCart)) {
+        throw new Error("Data keranjang tidak valid.");
+      }
+
+      const cart = [...savedCart];
+
+      const existingIndex = cart.findIndex(
+        (item) =>
+          String(item.id) === String(product.id) &&
+          !item.selectedColor &&
+          !item.selectedSize
+      );
+
+      if (existingIndex !== -1) {
+        const currentQuantity = Number(
+          cart[existingIndex].quantity || 1
+        );
+
+        if (currentQuantity >= product.stock) {
+          window.alert("Jumlah produk sudah mencapai batas stok.");
+          return;
+        }
+
+        cart[existingIndex] = {
+          ...cart[existingIndex],
+          price: product.price,
+          quantity: currentQuantity + 1,
+        };
+      } else {
+        cart.push({
+          ...product,
+          quantity: 1,
+          selectedColor: "",
+          selectedSize: "",
+        });
+      }
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+      window.dispatchEvent(new Event("cartUpdated"));
+
+      setAddingProduct(product.id);
+      navigate("/checkout");
+    } catch (error) {
+      console.error("Gagal membeli produk Flash Sale:", error);
+      window.alert("Gagal memproses pembelian. Silakan coba lagi.");
+      setAddingProduct(null);
+    }
+  };
 
   return (
     <section className="mx-auto max-w-7xl px-6 py-20">
-      {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
+      {/* HEADER */}
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-2">
             <span className="text-2xl">🔥</span>
-
-            <p className="font-semibold text-red-500">
-              Flash Sale
-            </p>
+            <p className="font-semibold text-red-500">Flash Sale</p>
           </div>
 
           <h2 className="text-3xl font-bold text-slate-900">
@@ -102,38 +234,32 @@ function FlashSale() {
           </p>
         </div>
 
-        {/* Countdown */}
         <div className="flex items-center gap-3">
           <Clock className="text-red-500" size={22} />
 
           <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-red-500 px-3 py-2 text-lg font-bold text-white">
-              {String(timeLeft.hours).padStart(2, "0")}
-            </div>
+            {[hours, minutes, seconds].map((value, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <div className="rounded-lg bg-red-500 px-3 py-2 text-lg font-bold text-white">
+                  {String(value).padStart(2, "0")}
+                </div>
 
-            <span className="font-bold text-red-500">:</span>
-
-            <div className="rounded-lg bg-red-500 px-3 py-2 text-lg font-bold text-white">
-              {String(timeLeft.minutes).padStart(2, "0")}
-            </div>
-
-            <span className="font-bold text-red-500">:</span>
-
-            <div className="rounded-lg bg-red-500 px-3 py-2 text-lg font-bold text-white">
-              {String(timeLeft.seconds).padStart(2, "0")}
-            </div>
+                {index < 2 && (
+                  <span className="font-bold text-red-500">:</span>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Products */}
+      {/* PRODUCTS FROM MAIN CATALOG */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {flashSaleProducts.map((product) => (
           <div
             key={product.id}
             className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
           >
-            {/* Image */}
             <div className="relative flex h-52 items-center justify-center bg-slate-50">
               <span className="absolute left-3 top-3 z-10 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white">
                 -{product.discount}%
@@ -146,21 +272,19 @@ function FlashSale() {
               />
             </div>
 
-            {/* Info */}
             <div className="p-5">
               <h3 className="mb-3 font-semibold text-slate-900">
                 {product.name}
               </h3>
 
               <p className="text-xl font-bold text-blue-600">
-                Rp {product.price.toLocaleString("id-ID")}
+                {formatRupiah(product.price)}
               </p>
 
               <p className="mt-1 text-sm text-slate-400 line-through">
-                Rp {product.originalPrice.toLocaleString("id-ID")}
+                {formatRupiah(product.originalPrice)}
               </p>
 
-              {/* Stock */}
               <div className="mt-4">
                 <div className="mb-1 flex justify-between text-xs">
                   <span className="text-slate-500">
@@ -176,18 +300,29 @@ function FlashSale() {
                   <div
                     className="h-full rounded-full bg-red-500"
                     style={{
-                      width: `${Math.max(
-                        20,
-                        product.stock * 5
+                      width: `${Math.min(
+                        100,
+                        (product.stock / 20) * 100
                       )}%`,
                     }}
                   />
                 </div>
               </div>
 
-              <button className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700">
+              <button
+                type="button"
+                onClick={() => handleBuyNow(product)}
+                disabled={
+                  addingProduct === product.id ||
+                  product.stock <= 0
+                }
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
                 <ShoppingCart size={18} />
-                Beli Sekarang
+
+                {addingProduct === product.id
+                  ? "Memproses..."
+                  : "Beli Sekarang"}
               </button>
             </div>
           </div>

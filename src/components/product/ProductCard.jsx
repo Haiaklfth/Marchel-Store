@@ -188,6 +188,10 @@ function ProductCard({ product }) {
 
         <img
           src={product.image}
+          onError={(event) => {
+            event.currentTarget.onerror = null;
+            event.currentTarget.src = "/images/products/placeholder.webp";
+          }}
           alt={product.name}
           className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-105"
         />

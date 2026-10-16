@@ -1,23 +1,17 @@
+
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Heart } from "lucide-react";
 import products from "../../data/products";
 
 function ProductDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
 
-  // =========================
   // FIND PRODUCT
-  // =========================
+  const product = products.find((item) => item.id === Number(id));
 
-  const product = products.find(
-    (item) => item.id === Number(id)
-  );
-
-  // =========================
   // STATE
-  // =========================
-
   const [quantity, setQuantity] = useState(1);
 
   const [selectedColor, setSelectedColor] = useState(
@@ -31,303 +25,368 @@ function ProductDetail() {
   const [isWishlisted, setIsWishlisted] = useState(() => {
     if (!product) return false;
 
-    const wishlist =
-      JSON.parse(localStorage.getItem("wishlist")) || [];
+    try {
+      const wishlist = JSON.parse(
+        localStorage.getItem("wishlist") || "[]"
+      );
 
-    return wishlist.some(
-      (item) => item.id === product.id
-    );
+      return wishlist.some((item) => item.id === product.id);
+    } catch {
+      return false;
+    }
   });
 
-  // =========================
   // PRODUCT NOT FOUND
-  // =========================
-
   if (!product) {
     return (
-      <section className="max-w-7xl mx-auto px-6 py-20 text-center">
+      <section className="mx-auto max-w-7xl px-6 py-20 text-center">
         <h1 className="text-3xl font-bold text-gray-900">
           Produk tidak ditemukan
         </h1>
 
-        <p className="text-gray-500 mt-3">
+        <p className="mt-3 text-gray-500">
           Produk yang kamu cari tidak tersedia.
         </p>
+
+        <button
+          type="button"
+          onClick={() => navigate("/product")}
+          className="mt-6 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
+        >
+          Kembali ke Produk
+        </button>
       </section>
     );
   }
 
-  // =========================
   // QUANTITY
-  // =========================
-
   const increaseQuantity = () => {
     if (quantity < product.stock) {
-      setQuantity((prev) => prev + 1);
+      setQuantity((previous) => previous + 1);
     }
   };
 
   const decreaseQuantity = () => {
     if (quantity > 1) {
-      setQuantity((prev) => prev - 1);
+      setQuantity((previous) => previous - 1);
     }
   };
 
-  // =========================
+  // READ CART SAFELY
+  const getCart = () => {
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+
+    if (!Array.isArray(cart)) {
+      throw new Error("Data keranjang tidak valid");
+    }
+
+    return cart;
+  };
+
+  // CREATE PRODUCT ITEM
+  const createCartItem = () => ({
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    oldPrice: product.oldPrice,
+    discount: product.discount,
+    rating: product.rating,
+    reviews: product.reviews,
+    stock: product.stock,
+    image: product.image,
+    colors: product.colors || [],
+    sizes: product.sizes || [],
+    selectedColor,
+    selectedSize,
+    quantity,
+  });
+
   // ADD TO CART
-  // =========================
-
   const addToCart = () => {
-    const existingCart =
-      JSON.parse(localStorage.getItem("cart")) || [];
-
-    const existingItemIndex = existingCart.findIndex(
-      (item) =>
-        item.id === product.id &&
-        item.selectedColor === selectedColor &&
-        item.selectedSize === selectedSize
-    );
-
-    let updatedCart;
-
-    if (existingItemIndex !== -1) {
-      updatedCart = [...existingCart];
-
-      const newQuantity =
-        updatedCart[existingItemIndex].quantity + quantity;
-
-      updatedCart[existingItemIndex].quantity = Math.min(
-        newQuantity,
-        product.stock
-      );
-    } else {
-      const newItem = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.image,
-        selectedColor,
-        selectedSize,
-        quantity,
-      };
-
-      updatedCart = [...existingCart, newItem];
+    if (product.stock < 1 || quantity > product.stock) {
+      alert("Jumlah produk melebihi stok yang tersedia.");
+      return;
     }
 
-    localStorage.setItem(
-      "cart",
-      JSON.stringify(updatedCart)
-    );
+    try {
+      const existingCart = getCart();
 
-    window.dispatchEvent(
-      new Event("cartUpdated")
-    );
+      const existingItemIndex = existingCart.findIndex(
+        (item) =>
+          item.id === product.id &&
+          item.selectedColor === selectedColor &&
+          item.selectedSize === selectedSize
+      );
 
-    alert("Produk berhasil ditambahkan ke keranjang!");
+      let updatedCart;
+
+      if (existingItemIndex !== -1) {
+        updatedCart = [...existingCart];
+
+        const currentQuantity = Number(
+          updatedCart[existingItemIndex].quantity || 1
+        );
+
+        if (currentQuantity + quantity > product.stock) {
+          alert(
+            `Stok tidak cukup. Maksimal ${product.stock} unit untuk produk ini.`
+          );
+          return;
+        }
+
+        updatedCart[existingItemIndex] = {
+          ...updatedCart[existingItemIndex],
+          quantity: currentQuantity + quantity,
+        };
+      } else {
+        updatedCart = [...existingCart, createCartItem()];
+      }
+
+      localStorage.setItem("cart", JSON.stringify(updatedCart));
+
+      window.dispatchEvent(new Event("cartUpdated"));
+
+      alert("Produk berhasil ditambahkan ke keranjang!");
+    } catch (error) {
+      console.error("Gagal menambahkan produk:", error);
+      alert("Gagal menambahkan produk ke keranjang. Coba lagi.");
+    }
   };
 
-  // =========================
+  // BUY NOW
+  const buyNow = () => {
+    if (product.stock < 1 || quantity > product.stock) {
+      alert("Jumlah produk melebihi stok yang tersedia.");
+      return;
+    }
+
+    try {
+      const existingCart = getCart();
+
+      const existingItemIndex = existingCart.findIndex(
+        (item) =>
+          item.id === product.id &&
+          item.selectedColor === selectedColor &&
+          item.selectedSize === selectedSize
+      );
+
+      let updatedCart;
+
+      if (existingItemIndex !== -1) {
+        updatedCart = [...existingCart];
+
+        const currentQuantity = Number(
+          updatedCart[existingItemIndex].quantity || 1
+        );
+
+        if (currentQuantity + quantity > product.stock) {
+          alert(
+            `Stok tidak cukup. Maksimal ${product.stock} unit untuk produk ini.`
+          );
+          return;
+        }
+
+        updatedCart[existingItemIndex] = {
+          ...updatedCart[existingItemIndex],
+          quantity: currentQuantity + quantity,
+        };
+      } else {
+        updatedCart = [...existingCart, createCartItem()];
+      }
+
+      localStorage.setItem("cart", JSON.stringify(updatedCart));
+
+      window.dispatchEvent(new Event("cartUpdated"));
+
+      navigate("/checkout");
+    } catch (error) {
+      console.error("Gagal memproses pembelian:", error);
+      alert("Gagal memproses pembelian. Coba lagi.");
+    }
+  };
+
   // WISHLIST
-  // =========================
-
   const toggleWishlist = () => {
-    const existingWishlist =
-      JSON.parse(localStorage.getItem("wishlist")) || [];
-
-    const isAlreadyWishlist = existingWishlist.some(
-      (item) => item.id === product.id
-    );
-
-    let updatedWishlist;
-
-    if (isAlreadyWishlist) {
-      updatedWishlist = existingWishlist.filter(
-        (item) => item.id !== product.id
+    try {
+      const existingWishlist = JSON.parse(
+        localStorage.getItem("wishlist") || "[]"
       );
 
-      setIsWishlisted(false);
-    } else {
-      const wishlistItem = {
-        id: product.id,
-        name: product.name,
-        category: product.category,
-        price: product.price,
-        oldPrice: product.oldPrice,
-        discount: product.discount,
-        rating: product.rating,
-        reviews: product.reviews,
-        image: product.image,
-      };
+      if (!Array.isArray(existingWishlist)) {
+        throw new Error("Data wishlist tidak valid");
+      }
 
-      updatedWishlist = [
-        ...existingWishlist,
-        wishlistItem,
-      ];
+      const isAlreadyWishlist = existingWishlist.some(
+        (item) => item.id === product.id
+      );
 
-      setIsWishlisted(true);
+      let updatedWishlist;
+
+      if (isAlreadyWishlist) {
+        updatedWishlist = existingWishlist.filter(
+          (item) => item.id !== product.id
+        );
+
+        setIsWishlisted(false);
+      } else {
+        const wishlistItem = {
+          id: product.id,
+          name: product.name,
+          category: product.category,
+          price: product.price,
+          oldPrice: product.oldPrice,
+          discount: product.discount,
+          rating: product.rating,
+          reviews: product.reviews,
+          image: product.image,
+        };
+
+        updatedWishlist = [...existingWishlist, wishlistItem];
+
+        setIsWishlisted(true);
+      }
+
+      localStorage.setItem(
+        "wishlist",
+        JSON.stringify(updatedWishlist)
+      );
+
+      window.dispatchEvent(new Event("wishlistUpdated"));
+    } catch (error) {
+      console.error("Gagal memperbarui wishlist:", error);
+      alert("Gagal memperbarui wishlist. Coba lagi.");
     }
-
-    localStorage.setItem(
-      "wishlist",
-      JSON.stringify(updatedWishlist)
-    );
-
-    window.dispatchEvent(
-      new Event("wishlistUpdated")
-    );
   };
 
-  // =========================
   // RENDER
-  // =========================
-
   return (
-    <section className="max-w-7xl mx-auto px-6 py-10">
-
-      {/* =========================
-          BREADCRUMB
-      ========================== */}
-
+    <section className="mx-auto max-w-7xl px-6 py-10">
+      {/* BREADCRUMB */}
       <div className="mb-8 text-sm text-gray-500">
-        Home / {product.category} / {product.name}
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="hover:text-blue-600"
+        >
+          Home
+        </button>
+        {" / "}
+        {product.category}
+        {" / "}
+        {product.name}
       </div>
 
-      {/* =========================
-          MAIN PRODUCT
-      ========================== */}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-
-        {/* =========================
-            PRODUCT IMAGE
-        ========================== */}
-
+      {/* MAIN PRODUCT */}
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+        {/* PRODUCT IMAGE */}
         <div>
-
-          <div className="bg-gray-50 rounded-3xl h-[550px] flex items-center justify-center overflow-hidden">
+          <div className="flex h-[350px] items-center justify-center overflow-hidden rounded-3xl bg-gray-50 sm:h-[450px] lg:h-[550px]">
             <img
               src={product.image}
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = "/images/products/placeholder.webp";
+              }}
               alt={product.name}
-              className="w-full h-full object-contain p-12"
+              className="h-full w-full object-contain p-8 sm:p-12"
             />
           </div>
 
-          {/* Thumbnail */}
-
-          <div className="flex gap-4 mt-4">
-
-            <div className="w-20 h-20 rounded-xl border-2 border-blue-600 bg-gray-50 overflow-hidden">
-              <img
-                src={product.image}
-                alt={product.name}
-                className="w-full h-full object-contain"
-              />
-            </div>
-
-            <div className="w-20 h-20 rounded-xl border border-gray-200 bg-gray-50"></div>
-
-            <div className="w-20 h-20 rounded-xl border border-gray-200 bg-gray-50"></div>
-
+          {/* THUMBNAILS */}
+          <div className="mt-4 flex gap-4">
+            {[1, 2, 3].map((thumbnail) => (
+              <div
+                key={thumbnail}
+                className={`h-20 w-20 overflow-hidden rounded-xl bg-gray-50 ${
+                  thumbnail === 1
+                    ? "border-2 border-blue-600"
+                    : "border border-gray-200"
+                }`}
+              >
+                <img
+                  src={product.image}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = "/images/products/placeholder.webp";
+                  }}
+                  alt={`${product.name} thumbnail ${thumbnail}`}
+                  className="h-full w-full object-contain"
+                />
+              </div>
+            ))}
           </div>
-
         </div>
 
-        {/* =========================
-            PRODUCT INFO
-        ========================== */}
-
+        {/* PRODUCT INFO */}
         <div>
-
-          {/* Category */}
-
-          <p className="text-blue-600 font-medium mb-3">
+          <p className="mb-3 font-medium text-blue-600">
             {product.category}
           </p>
 
-          {/* Name */}
-
-          <h1 className="text-4xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">
             {product.name}
           </h1>
 
-          {/* Rating */}
-
-          <div className="flex items-center gap-3 mt-4">
-
+          {/* RATING */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1">
-
-              <span className="text-yellow-400 text-xl">
-                ★
-              </span>
-
-              <span className="font-semibold">
-                {product.rating}
-              </span>
-
+              <span className="text-xl text-yellow-400">★</span>
+              <span className="font-semibold">{product.rating}</span>
             </div>
 
-            <span className="text-gray-400">
-              •
-            </span>
+            <span className="text-gray-400">•</span>
 
             <span className="text-gray-500">
               {product.reviews} review
             </span>
 
-            <span className="text-gray-400">
-              •
-            </span>
+            <span className="text-gray-400">•</span>
 
-            <span className="text-green-600 font-medium">
-              Stok tersedia
+            <span
+              className={`font-medium ${
+                product.stock > 0 ? "text-green-600" : "text-red-600"
+              }`}
+            >
+              {product.stock > 0 ? "Stok tersedia" : "Stok habis"}
             </span>
-
           </div>
 
-          {/* =========================
-              PRICE
-          ========================== */}
-
+          {/* PRICE */}
           <div className="mt-6">
-
-            <div className="flex items-center gap-3">
-
+            <div className="flex flex-wrap items-center gap-3">
               <p className="text-3xl font-bold text-blue-600">
                 Rp {product.price.toLocaleString("id-ID")}
               </p>
 
-              <span className="bg-red-500 text-white text-sm font-semibold px-3 py-1 rounded-full">
-                -{product.discount}%
-              </span>
-
+              {product.discount > 0 && (
+                <span className="rounded-full bg-red-500 px-3 py-1 text-sm font-semibold text-white">
+                  -{product.discount}%
+                </span>
+              )}
             </div>
 
-            <p className="text-gray-400 line-through mt-1">
-              Rp {product.oldPrice.toLocaleString("id-ID")}
-            </p>
-
+            {product.oldPrice > product.price && (
+              <p className="mt-1 text-gray-400 line-through">
+                Rp {product.oldPrice.toLocaleString("id-ID")}
+              </p>
+            )}
           </div>
 
-          <div className="border-t border-gray-200 my-7"></div>
+          <div className="my-7 border-t border-gray-200" />
 
-          {/* =========================
-              COLOR
-          ========================== */}
-
+          {/* COLOR */}
           {product.colors?.length > 0 && (
             <div>
-
-              <h3 className="font-semibold mb-3">
-                Warna
-              </h3>
+              <h3 className="mb-3 font-semibold">Warna</h3>
 
               <div className="flex flex-wrap gap-3">
-
                 {product.colors.map((color) => (
                   <button
                     key={color}
+                    type="button"
                     onClick={() => setSelectedColor(color)}
-                    className={`px-4 py-2 rounded-xl border transition ${
+                    className={`rounded-xl border px-4 py-2 transition ${
                       selectedColor === color
                         ? "border-blue-600 bg-blue-50 text-blue-600"
                         : "border-gray-200 hover:border-gray-400"
@@ -336,30 +395,22 @@ function ProductDetail() {
                     {color}
                   </button>
                 ))}
-
               </div>
-
             </div>
           )}
 
-          {/* =========================
-              SIZE / STORAGE
-          ========================== */}
-
+          {/* SIZE / STORAGE */}
           {product.sizes?.length > 0 && (
             <div className="mt-6">
-
-              <h3 className="font-semibold mb-3">
-                Pilihan
-              </h3>
+              <h3 className="mb-3 font-semibold">Pilihan</h3>
 
               <div className="flex flex-wrap gap-3">
-
                 {product.sizes.map((size) => (
                   <button
                     key={size}
+                    type="button"
                     onClick={() => setSelectedSize(size)}
-                    className={`px-5 py-2 rounded-xl border transition ${
+                    className={`rounded-xl border px-5 py-2 transition ${
                       selectedSize === size
                         ? "border-blue-600 bg-blue-50 text-blue-600"
                         : "border-gray-200 hover:border-gray-400"
@@ -368,27 +419,21 @@ function ProductDetail() {
                     {size}
                   </button>
                 ))}
-
               </div>
-
             </div>
           )}
 
-          {/* =========================
-              QUANTITY
-          ========================== */}
-
+          {/* QUANTITY */}
           <div className="mt-6">
+            <h3 className="mb-3 font-semibold">Jumlah</h3>
 
-            <h3 className="font-semibold mb-3">
-              Jumlah
-            </h3>
-
-            <div className="flex items-center w-fit border border-gray-200 rounded-xl overflow-hidden">
-
+            <div className="flex w-fit items-center overflow-hidden rounded-xl border border-gray-200">
               <button
+                type="button"
                 onClick={decreaseQuantity}
-                className="w-12 h-11 hover:bg-gray-100 text-xl"
+                disabled={quantity <= 1}
+                aria-label="Kurangi jumlah"
+                className="h-11 w-12 text-xl transition hover:bg-gray-100 disabled:opacity-40"
               >
                 −
               </button>
@@ -398,48 +443,47 @@ function ProductDetail() {
               </span>
 
               <button
+                type="button"
                 onClick={increaseQuantity}
-                className="w-12 h-11 hover:bg-gray-100 text-xl"
+                disabled={quantity >= product.stock}
+                aria-label="Tambah jumlah"
+                className="h-11 w-12 text-xl transition hover:bg-gray-100 disabled:opacity-40"
               >
                 +
               </button>
-
             </div>
 
-            <p className="text-sm text-gray-400 mt-2">
+            <p className="mt-2 text-sm text-gray-400">
               {product.stock} unit tersedia
             </p>
-
           </div>
 
-          {/* =========================
-              BUTTONS
-          ========================== */}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-
+          {/* ACTION BUTTONS */}
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <button
+              type="button"
               onClick={addToCart}
-              className="border-2 border-blue-600 text-blue-600 py-4 rounded-xl font-semibold hover:bg-blue-50 transition"
+              disabled={product.stock < 1}
+              className="rounded-xl border-2 border-blue-600 py-4 font-semibold text-blue-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Tambah ke Keranjang
             </button>
 
             <button
-              className="bg-blue-600 text-white py-4 rounded-xl font-semibold hover:bg-blue-700 transition"
+              type="button"
+              onClick={buyNow}
+              disabled={product.stock < 1}
+              className="rounded-xl bg-blue-600 py-4 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Beli Sekarang
             </button>
-
           </div>
 
-          {/* =========================
-              WISHLIST BUTTON
-          ========================== */}
-
+          {/* WISHLIST */}
           <button
+            type="button"
             onClick={toggleWishlist}
-            className={`w-full mt-4 py-4 rounded-xl font-semibold border-2 flex items-center justify-center gap-2 transition ${
+            className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl border-2 py-4 font-semibold transition ${
               isWishlisted
                 ? "border-red-500 bg-red-50 text-red-500"
                 : "border-gray-200 text-gray-700 hover:border-red-400 hover:text-red-500"
@@ -454,29 +498,22 @@ function ProductDetail() {
               ? "Hapus dari Wishlist"
               : "Tambah ke Wishlist"}
           </button>
-
         </div>
       </div>
 
-      {/* =========================
-          PRODUCT DESCRIPTION
-      ========================== */}
-
+      {/* PRODUCT DESCRIPTION */}
       <div className="mt-20 border-t border-gray-200 pt-12">
-
         <h2 className="text-2xl font-bold text-gray-900">
           Deskripsi Produk
         </h2>
 
-        <p className="text-gray-500 leading-relaxed max-w-4xl mt-4">
-          {product.name} merupakan produk berkualitas yang
-          dirancang untuk memberikan pengalaman terbaik bagi
-          pengguna. Produk ini cocok untuk kebutuhan sehari-hari,
-          produktivitas, hiburan, maupun aktivitas lainnya.
+        <p className="mt-4 max-w-4xl leading-relaxed text-gray-500">
+          {product.name} merupakan produk berkualitas yang dirancang
+          untuk memberikan pengalaman terbaik bagi pengguna. Produk ini
+          cocok untuk kebutuhan sehari-hari, produktivitas, hiburan,
+          maupun aktivitas lainnya.
         </p>
-
       </div>
-
     </section>
   );
 }

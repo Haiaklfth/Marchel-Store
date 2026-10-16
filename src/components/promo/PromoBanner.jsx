@@ -1,10 +1,17 @@
 import { ArrowRight, Tag } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 function PromoBanner() {
+  const navigate = useNavigate();
+
+  const handleViewPromo = () => {
+    navigate("/product");
+  };
+
   return (
     <section className="mx-auto max-w-7xl px-6 py-10">
       <div className="relative overflow-hidden rounded-3xl bg-blue-600 px-8 py-12 text-white md:px-14">
-        
+
         {/* Decorative circles */}
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10" />
         <div className="absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/10" />
@@ -30,7 +37,11 @@ function PromoBanner() {
             Jangan sampai kelewatan kesempatan belanja dengan harga terbaik.
           </p>
 
-          <button className="mt-7 flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-blue-600 transition hover:bg-blue-50">
+          <button
+            type="button"
+            onClick={handleViewPromo}
+            className="mt-7 flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-blue-600 transition hover:bg-blue-50"
+          >
             Lihat Promo
             <ArrowRight size={18} />
           </button>
