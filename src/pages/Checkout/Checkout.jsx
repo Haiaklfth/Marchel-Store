@@ -2,6 +2,8 @@ import { getProductImage } from "../../utils/productImage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext";
+import { createOrder } from "../../services/orderService";
+import { useToast } from "../../contexts/ToastContext";
 
 const formatRupiah = (number) =>
   new Intl.NumberFormat("id-ID", {
@@ -25,11 +27,20 @@ const paymentOptions = [
 function Checkout() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
-  const [cart, setCart] = useState([]);
+  const [cart] = useState(() => {
+    try {
+      const savedCart = JSON.parse(localStorage.getItem("cart") || "[]");
+      return Array.isArray(savedCart) ? savedCart : [];
+    } catch {
+      return [];
+    }
+  });
   const [shippingId, setShippingId] = useState("regular");
   const [paymentMethod, setPaymentMethod] = useState("transfer");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -40,31 +51,29 @@ function Checkout() {
     notes: "",
   });
 
-  // useEffect pertama: tetap dipakai untuk membaca keranjang
   useEffect(() => {
-    try {
-      const savedCart = JSON.parse(localStorage.getItem("cart") || "[]");
-
-      setCart(Array.isArray(savedCart) ? savedCart : []);
-    } catch {
-      setCart([]);
-    }
-  }, []);
-
-  // useEffect kedua: tambahan untuk membaca profil
-  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
     try {
       const savedProfile = JSON.parse(localStorage.getItem("profile") || "{}");
 
-      setForm((previousForm) => ({
-        ...previousForm,
-        name: user?.name || previousForm.name,
-        phone: savedProfile.phone || previousForm.phone,
-        address: savedProfile.address || previousForm.address,
-      }));
+      if (active) {
+        setForm((previousForm) => ({
+          ...previousForm,
+          name: user?.name || previousForm.name,
+          phone: savedProfile.phone || previousForm.phone,
+          address: savedProfile.address || previousForm.address,
+        }));
+      }
     } catch (error) {
       console.error("Gagal memuat profil:", error);
     }
+    }, 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [user]);
 
   const subtotal = useMemo(
@@ -93,47 +102,47 @@ function Checkout() {
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (cart.length === 0 || isSubmitting) return;
 
     setIsSubmitting(true);
+    setSubmitError("");
 
     try {
-      const order = {
-        id: `MS-${Date.now()}`,
-        items: cart,
-        customer: form,
-        shipping: selectedShipping,
+      const order = await createOrder({
+        items: cart.map((item) => ({
+          productId: item.id,
+          quantity: Number(item.quantity) || 1,
+        })),
+        shippingId,
         paymentMethod,
-        subtotal,
-        shippingCost,
-        total,
-        status:
-          paymentMethod === "cod"
-            ? "Menunggu Konfirmasi"
-            : "Menunggu Pembayaran",
-        createdAt: new Date().toISOString(),
-      };
-
-      const previousOrders = JSON.parse(localStorage.getItem("orders") || "[]");
-
-      const orders = Array.isArray(previousOrders) ? previousOrders : [];
-
-      localStorage.setItem("orders", JSON.stringify([order, ...orders]));
+        ...form,
+      });
 
       localStorage.removeItem("cart");
       window.dispatchEvent(new Event("cartUpdated"));
 
       navigate("/order-success", {
-        state: { order },
+        state: {
+          order: {
+            ...order,
+            customer: { name: form.name, email: user?.email },
+            shipping: selectedShipping,
+            paymentMethod,
+            shippingCost,
+            subtotal: total - shippingCost,
+          },
+        },
       });
     } catch (error) {
       console.error("Gagal membuat pesanan:", error);
-      window.alert(
-        "Pesanan gagal disimpan. Coba periksa penyimpanan browser kamu.",
-      );
+      const message =
+        error.response?.data?.message ||
+        "Pesanan gagal dibuat. Keranjang kamu tetap tersimpan.";
+      setSubmitError(message);
+      showToast(message, "error");
       setIsSubmitting(false);
     }
   };
@@ -194,6 +203,11 @@ function Checkout() {
       </div>
 
       <form onSubmit={handleSubmit}>
+        {submitError && (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {submitError}
+          </div>
+        )}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">

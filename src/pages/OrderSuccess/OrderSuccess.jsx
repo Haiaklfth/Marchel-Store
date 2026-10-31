@@ -23,10 +23,29 @@ const paymentLabels = {
   cod: "Bayar di Tempat (COD)",
 };
 
+const statusLabels = {
+  PENDING: "Menunggu Pembayaran",
+  PAID: "Dibayar",
+  PROCESSING: "Diproses",
+  SHIPPED: "Dikirim",
+  COMPLETED: "Selesai",
+  CANCELLED: "Dibatalkan",
+};
+
 const getStatusBadgeStyle = (status) => {
   switch (status) {
-    case "Menunggu Konfirmasi":
+    case "PAID":
+    case "PROCESSING":
       return "bg-blue-50 text-blue-700";
+
+    case "SHIPPED":
+      return "bg-purple-50 text-purple-700";
+
+    case "COMPLETED":
+      return "bg-green-50 text-green-700";
+
+    case "CANCELLED":
+      return "bg-red-50 text-red-700";
 
     default:
       return "bg-amber-50 text-amber-700";
@@ -41,21 +60,10 @@ const getPaymentMessage = (paymentMethod) => {
   return "Ini merupakan konfirmasi pesanan dari simulasi frontend. Pembayaran belum diproses secara nyata.";
 };
 
-function getLatestOrder() {
-  try {
-    const orders = JSON.parse(localStorage.getItem("orders") || "[]");
-    return Array.isArray(orders) ? orders[0] || null : null;
-  } catch {
-    return null;
-  }
-}
-
 function OrderSuccess() {
   const location = useLocation();
 
-  // Gunakan pesanan dari navigasi, atau ambil pesanan terakhir
-  // jika halaman dibuka ulang.
-  const order = location.state?.order || getLatestOrder();
+  const order = location.state?.order || null;
 
   if (!order) {
     return (
@@ -140,7 +148,7 @@ function OrderSuccess() {
                 order.status
               )}`}
             >
-              {order.status || "Menunggu Pembayaran"}
+              {statusLabels[order.status] || order.status || "Menunggu Pembayaran"}
             </span>
 
             <span className="rounded-full bg-gray-100 px-4 py-2 text-sm text-gray-600">

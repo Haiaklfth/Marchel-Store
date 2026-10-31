@@ -4,7 +4,12 @@ const prisma = require("./prisma");
 const productRoutes = require("./routes/productRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const adminProductRoutes = require("./routes/adminProductRoutes");
+const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
+const adminOrderRoutes = require("./routes/adminOrderRoutes");
+const adminUserRoutes = require("./routes/adminUserRoutes");
+const adminCategoryRoutes = require("./routes/adminCategoryRoutes");
 const authRoutes = require("./routes/authRoutes");
+const orderRoutes = require("./routes/orderRoutes");
 
 const app = express();
 
@@ -22,6 +27,11 @@ app.use(
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/admin/dashboard", adminDashboardRoutes);
+app.use("/api/admin/orders", adminOrderRoutes);
+app.use("/api/admin/users", adminUserRoutes);
+app.use("/api/admin/categories", adminCategoryRoutes);
 app.use("/api/admin/products", adminProductRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);

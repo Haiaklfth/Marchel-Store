@@ -16,6 +16,9 @@ import OrderSuccess from "../pages/OrderSuccess/OrderSuccess";
 import OrderHistory from "../pages/OrderHistory/OrderHistory";
 import AdminPlaceholder from "../pages/Admin/AdminPlaceholder";
 import AdminProducts from "../pages/Admin/AdminProducts";
+import AdminOrders from "../pages/Admin/AdminOrders";
+import AdminUsers from "../pages/Admin/AdminUsers";
+import AdminCategories from "../pages/Admin/AdminCategories";
 import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import AdminRoute from "./AdminRoute";
@@ -76,6 +79,9 @@ function AppRoutes() {
         >
           <Route index element={<AdminPlaceholder />} />
           <Route path="products" element={<AdminProducts />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="categories" element={<AdminCategories />} />
         </Route>
 
         {/* Halaman tanpa Navbar & Footer */}

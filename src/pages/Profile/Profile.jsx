@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   UserRound,
@@ -17,6 +17,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useAuth } from "../../contexts/authContext";
+import { getOrders } from "../../services/orderService";
 
 const PROFILE_KEY = "profile";
 
@@ -64,40 +65,65 @@ function Profile() {
   const [profile, setProfile] = useState(emptyProfile);
   const [formData, setFormData] = useState(emptyProfile);
   const [isEditing, setIsEditing] = useState(false);
-  const [orderCount, setOrderCount] = useState(0);
+  const [orderCount, setOrderCount] = useState(null);
+  const [isOrderCountLoading, setIsOrderCountLoading] = useState(true);
+  const [orderCountError, setOrderCountError] = useState("");
   const [cartCount, setCartCount] = useState(0);
   const [wishlistCount, setWishlistCount] = useState(0);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const loadOrderCount = useCallback(async () => {
+    setIsOrderCountLoading(true);
+    setOrderCountError("");
+
+    try {
+      const orders = await getOrders();
+      setOrderCount(Array.isArray(orders) ? orders.length : 0);
+    } catch (requestError) {
+      console.error("Gagal memuat jumlah pesanan:", requestError);
+      setOrderCount(null);
+      setOrderCountError(
+        requestError.response?.data?.message ||
+          "Jumlah pesanan tidak dapat dimuat.",
+      );
+    } finally {
+      setIsOrderCountLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const savedProfile = getSavedProfile();
 
-    setProfile({
-      ...savedProfile,
-      name: user?.name || "",
-      email: user?.email || "",
-      role: user?.role || "",
-    });
+    const profileTimer = window.setTimeout(() => {
+      setProfile({
+        ...savedProfile,
+        name: user?.name || "",
+        email: user?.email || "",
+        role: user?.role || "",
+      });
+    }, 0);
 
-    const updateCounts = () => {
-      setOrderCount(getCount("orders"));
+    const updateLocalCounts = () => {
       setCartCount(getCount("cart", true));
       setWishlistCount(getCount("wishlist"));
     };
 
-    updateCounts();
+    const orderTimer = window.setTimeout(loadOrderCount, 0);
+    updateLocalCounts();
 
-    window.addEventListener("storage", updateCounts);
-    window.addEventListener("cartUpdated", updateCounts);
-    window.addEventListener("wishlistUpdated", updateCounts);
+    window.addEventListener("storage", updateLocalCounts);
+    window.addEventListener("cartUpdated", updateLocalCounts);
+    window.addEventListener("wishlistUpdated", updateLocalCounts);
 
     return () => {
-      window.removeEventListener("storage", updateCounts);
-      window.removeEventListener("cartUpdated", updateCounts);
-      window.removeEventListener("wishlistUpdated", updateCounts);
+      window.clearTimeout(profileTimer);
+      window.clearTimeout(orderTimer);
+      window.removeEventListener("storage", updateLocalCounts);
+      window.removeEventListener("cartUpdated", updateLocalCounts);
+      window.removeEventListener("wishlistUpdated", updateLocalCounts);
     };
-  }, [user]);
+  }, [loadOrderCount, user]);
 
   const handleEdit = () => {
     setFormData({ ...profile });
@@ -167,7 +193,7 @@ function Profile() {
       title: "Riwayat Pesanan",
       description: "Lihat pesanan yang pernah kamu buat",
       icon: ClipboardList,
-      count: orderCount,
+      count: isOrderCountLoading ? "..." : orderCount ?? "-",
       to: "/orders",
     },
     {
@@ -425,7 +451,7 @@ function Profile() {
             </div>
             <p className="text-sm text-gray-500">Total Pesanan</p>
             <p className="mt-1 text-2xl font-bold text-gray-900">
-              {orderCount}
+              {isOrderCountLoading ? "..." : orderCount ?? "-"}
             </p>
           </div>
 
@@ -449,6 +475,19 @@ function Profile() {
             </p>
           </div>
         </div>
+
+        {orderCountError && (
+          <div className="mb-8 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <span>{orderCountError}</span>
+            <button
+              type="button"
+              onClick={loadOrderCount}
+              className="font-semibold underline"
+            >
+              Coba lagi
+            </button>
+          </div>
+        )}
 
         {/* Activity navigation */}
         <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">

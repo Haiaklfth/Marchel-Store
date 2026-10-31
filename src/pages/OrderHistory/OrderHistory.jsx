@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Package,
@@ -9,7 +9,10 @@ import {
   ClipboardList,
   ArrowRight,
   CalendarDays,
+  LoaderCircle,
+  RefreshCw,
 } from "lucide-react";
+import { getOrders } from "../../services/orderService";
 
 const formatRupiah = (number) =>
   new Intl.NumberFormat("id-ID", {
@@ -33,22 +36,22 @@ const formatDate = (date) => {
 
 const getStatusStyle = (status) => {
   switch (status) {
-    case "Selesai":
+    case "COMPLETED":
       return "bg-green-50 text-green-700";
 
-    case "Dibatalkan":
+    case "CANCELLED":
       return "bg-red-50 text-red-700";
 
-    case "Diproses":
+    case "PROCESSING":
       return "bg-blue-50 text-blue-700";
 
-    case "Dikirim":
+    case "SHIPPED":
       return "bg-purple-50 text-purple-700";
 
-    case "Menunggu Pembayaran":
+    case "PENDING":
       return "bg-amber-50 text-amber-700";
 
-    case "Menunggu Konfirmasi":
+    case "PAID":
       return "bg-blue-50 text-blue-700";
 
     default:
@@ -56,22 +59,41 @@ const getStatusStyle = (status) => {
   }
 };
 
+const statusLabels = {
+  PENDING: "Menunggu Pembayaran",
+  PAID: "Dibayar",
+  PROCESSING: "Diproses",
+  SHIPPED: "Dikirim",
+  COMPLETED: "Selesai",
+  CANCELLED: "Dibatalkan",
+};
+
 function OrderHistory() {
   const [orders, setOrders] = useState([]);
   const [expandedOrder, setExpandedOrder] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadOrders = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
     try {
-      const savedOrders = JSON.parse(
-        localStorage.getItem("orders") || "[]"
-      );
-
-      setOrders(Array.isArray(savedOrders) ? savedOrders : []);
+      setOrders(await getOrders());
     } catch (error) {
-      console.error("Gagal membaca riwayat pesanan:", error);
-      setOrders([]);
+      console.error("Gagal memuat riwayat pesanan:", error);
+      setError(
+        error.response?.data?.message ||
+          "Gagal memuat riwayat pesanan. Silakan coba lagi.",
+      );
+    } finally {
+      setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(loadOrders, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadOrders]);
 
   const toggleDetails = (orderId) => {
     setExpandedOrder((currentId) =>
@@ -97,6 +119,27 @@ function OrderHistory() {
           </p>
         </div>
 
+        <div className="mb-6 flex justify-end">
+          <button
+            type="button"
+            onClick={loadOrders}
+            disabled={isLoading}
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 disabled:opacity-60"
+          >
+            <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
+            Muat ulang
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <span>{error}</span>
+            <button type="button" onClick={loadOrders} className="font-semibold underline">
+              Coba lagi
+            </button>
+          </div>
+        )}
+
         {/* ORDER COUNT */}
         <div className="mb-6 flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -115,7 +158,12 @@ function OrderHistory() {
         </div>
 
         {/* EMPTY STATE */}
-        {orders.length === 0 ? (
+        {isLoading ? (
+          <div className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center text-gray-500">
+            <LoaderCircle className="mx-auto animate-spin" size={28} />
+            <p className="mt-4">Memuat riwayat pesanan...</p>
+          </div>
+        ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-blue-50 text-blue-600">
               <Package size={36} />
@@ -184,7 +232,7 @@ function OrderHistory() {
                           order.status
                         )}`}
                       >
-                        {order.status || "Status tidak diketahui"}
+                        {statusLabels[order.status] || order.status || "Status tidak diketahui"}
                       </span>
                     </div>
 

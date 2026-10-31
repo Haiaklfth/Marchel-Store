@@ -9,3 +9,18 @@ export const getCategories = async () => {
     throw error;
   }
 };
+
+export const getAdminCategories = async () => {
+  const response = await api.get("/admin/categories");
+  return response.data.data;
+};
+
+export const createCategory = async (categoryData) => {
+  const response = await api.post("/admin/categories", categoryData);
+  return response.data.data;
+};
+
+export const updateCategory = async (id, categoryData) => {
+  const response = await api.put(`/admin/categories/${id}`, categoryData);
+  return response.data.data;
+};
