@@ -23,6 +23,24 @@ const paymentLabels = {
   cod: "Bayar di Tempat (COD)",
 };
 
+const getStatusBadgeStyle = (status) => {
+  switch (status) {
+    case "Menunggu Konfirmasi":
+      return "bg-blue-50 text-blue-700";
+
+    default:
+      return "bg-amber-50 text-amber-700";
+  }
+};
+
+const getPaymentMessage = (paymentMethod) => {
+  if (paymentMethod === "cod") {
+    return "Pembayaran dilakukan saat pesanan diterima.";
+  }
+
+  return "Ini merupakan konfirmasi pesanan dari simulasi frontend. Pembayaran belum diproses secara nyata.";
+};
+
 function getLatestOrder() {
   try {
     const orders = JSON.parse(localStorage.getItem("orders") || "[]");
@@ -117,7 +135,11 @@ function OrderSuccess() {
           </div>
 
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <span className="rounded-full bg-amber-50 px-4 py-2 text-sm font-medium text-amber-700">
+            <span
+              className={`rounded-full px-4 py-2 text-sm font-medium ${getStatusBadgeStyle(
+                order.status
+              )}`}
+            >
               {order.status || "Menunggu Pembayaran"}
             </span>
 
@@ -280,9 +302,14 @@ function OrderSuccess() {
                 </div>
               </div>
 
-              <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-                Ini merupakan konfirmasi pesanan dari simulasi
-                frontend. Pembayaran belum diproses secara nyata.
+              <p
+                className={`mt-5 rounded-xl p-4 text-sm leading-6 ${
+                  order.paymentMethod === "cod"
+                    ? "bg-blue-50 text-blue-800"
+                    : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {getPaymentMessage(order.paymentMethod)}
               </p>
             </div>
           </div>

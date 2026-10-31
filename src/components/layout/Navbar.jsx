@@ -7,14 +7,18 @@ import {
 import {
   Search,
   Heart,
+  LogOut,
   ShoppingCart,
   User,
 } from "lucide-react";
+import { useAuth } from "../../contexts/authContext";
 
 function Navbar() {
+  const { user, isAuthenticated, logout } = useAuth();
   const [cartCount, setCartCount] = useState(0);
   const [wishlistCount, setWishlistCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -130,6 +134,19 @@ function Navbar() {
     );
   };
 
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+
+    try {
+      await logout();
+      navigate("/login");
+    } catch (error) {
+      console.error("Gagal melakukan logout:", error);
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b bg-white shadow-sm">
       <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-6 px-6">
@@ -237,12 +254,36 @@ function Navbar() {
 
           {/* PROFILE */}
 
-          <Link
-            to="/profile"
-            aria-label="Profile"
-          >
-            <User className="transition hover:text-blue-600" />
-          </Link>
+          {isAuthenticated ? (
+            <>
+              <Link
+                to="/profile"
+                aria-label={`Profile ${user?.name || ""}`}
+                title={user?.name || "Profile"}
+              >
+                <User className="transition hover:text-blue-600" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                aria-label="Logout"
+                title="Logout"
+                className="text-gray-700 transition hover:text-red-600 disabled:opacity-50"
+              >
+                <LogOut size={20} />
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              aria-label="Login"
+              className="text-sm font-semibold text-blue-600 transition hover:text-blue-700"
+            >
+              Masuk
+            </Link>
+          )}
         </div>
       </div>
 

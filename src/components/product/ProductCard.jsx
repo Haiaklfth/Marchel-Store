@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { Heart, Star, ShoppingCart } from "lucide-react";
+import { useToast } from "../../contexts/ToastContext";
+import { getProductImage } from "../../utils/productImage";
 
 function ProductCard({ product }) {
+  const { showToast } = useToast();
   // =========================
   // WISHLIST STATE
   // =========================
 
   const [isWishlisted, setIsWishlisted] = useState(() => {
-    const wishlist =
-      JSON.parse(localStorage.getItem("wishlist")) || [];
+    const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
 
-    return wishlist.some(
-      (item) => item.id === product.id
-    );
+    return wishlist.some((item) => item.id === product.id);
   });
 
   // =========================
@@ -20,11 +20,10 @@ function ProductCard({ product }) {
   // =========================
 
   const toggleWishlist = () => {
-    const existingWishlist =
-      JSON.parse(localStorage.getItem("wishlist")) || [];
+    const existingWishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
 
     const isAlreadyWishlist = existingWishlist.some(
-      (item) => item.id === product.id
+      (item) => item.id === product.id,
     );
 
     let updatedWishlist;
@@ -32,7 +31,7 @@ function ProductCard({ product }) {
     if (isAlreadyWishlist) {
       // Hapus dari wishlist
       updatedWishlist = existingWishlist.filter(
-        (item) => item.id !== product.id
+        (item) => item.id !== product.id,
       );
 
       setIsWishlisted(false);
@@ -50,23 +49,21 @@ function ProductCard({ product }) {
         image: product.image,
       };
 
-      updatedWishlist = [
-        ...existingWishlist,
-        wishlistItem,
-      ];
+      updatedWishlist = [...existingWishlist, wishlistItem];
 
       setIsWishlisted(true);
     }
 
-    localStorage.setItem(
-      "wishlist",
-      JSON.stringify(updatedWishlist)
-    );
+    localStorage.setItem("wishlist", JSON.stringify(updatedWishlist));
 
     // Beritahu component lain bahwa wishlist berubah
-    window.dispatchEvent(
-      new Event("wishlistUpdated")
-    );
+    window.dispatchEvent(new Event("wishlistUpdated"));
+
+    if (isAlreadyWishlist) {
+      showToast(`${product.name} dihapus dari wishlist.`, "success");
+    } else {
+      showToast(`${product.name} berhasil ditambahkan ke wishlist!`, "success");
+    }
   };
 
   // =========================
@@ -74,22 +71,18 @@ function ProductCard({ product }) {
   // =========================
 
   const addToCart = () => {
-    const existingCart =
-      JSON.parse(localStorage.getItem("cart")) || [];
+    const existingCart = JSON.parse(localStorage.getItem("cart")) || [];
 
-    const selectedColor =
-      product.colors?.[0] || "";
+    const selectedColor = product.colors?.[0] || "";
 
-    const selectedSize =
-      product.sizes?.[0] || "";
+    const selectedSize = product.sizes?.[0] || "";
 
-    const existingItemIndex =
-      existingCart.findIndex(
-        (item) =>
-          item.id === product.id &&
-          item.selectedColor === selectedColor &&
-          item.selectedSize === selectedSize
-      );
+    const existingItemIndex = existingCart.findIndex(
+      (item) =>
+        item.id === product.id &&
+        item.selectedColor === selectedColor &&
+        item.selectedSize === selectedSize,
+    );
 
     let updatedCart;
 
@@ -97,14 +90,12 @@ function ProductCard({ product }) {
       // Kalau produk + variant sudah ada
       updatedCart = [...existingCart];
 
-      const newQuantity =
-        updatedCart[existingItemIndex].quantity + 1;
+      const newQuantity = updatedCart[existingItemIndex].quantity + 1;
 
-      updatedCart[existingItemIndex].quantity =
-        Math.min(
-          newQuantity,
-          product.stock
-        );
+      updatedCart[existingItemIndex].quantity = Math.min(
+        newQuantity,
+        product.stock,
+      );
     } else {
       // Produk baru
       const newItem = {
@@ -117,25 +108,15 @@ function ProductCard({ product }) {
         quantity: 1,
       };
 
-      updatedCart = [
-        ...existingCart,
-        newItem,
-      ];
+      updatedCart = [...existingCart, newItem];
     }
 
-    localStorage.setItem(
-      "cart",
-      JSON.stringify(updatedCart)
-    );
+    localStorage.setItem("cart", JSON.stringify(updatedCart));
 
     // Update counter Navbar
-    window.dispatchEvent(
-      new Event("cartUpdated")
-    );
+    window.dispatchEvent(new Event("cartUpdated"));
 
-    alert(
-      `${product.name} berhasil ditambahkan ke keranjang!`
-    );
+    showToast(`${product.name} berhasil ditambahkan ke keranjang!`, "success");
   };
 
   // =========================
@@ -144,13 +125,11 @@ function ProductCard({ product }) {
 
   return (
     <div className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-
       {/* =========================
           PRODUCT IMAGE
       ========================== */}
 
       <div className="relative flex h-56 items-center justify-center bg-slate-50">
-
         {/* Discount */}
 
         {product.discount && (
@@ -164,30 +143,19 @@ function ProductCard({ product }) {
         <button
           onClick={toggleWishlist}
           aria-label={
-            isWishlisted
-              ? "Hapus dari wishlist"
-              : "Tambah ke wishlist"
+            isWishlisted ? "Hapus dari wishlist" : "Tambah ke wishlist"
           }
           className={`absolute right-3 top-3 z-10 rounded-full bg-white p-2 shadow-sm transition ${
-            isWishlisted
-              ? "text-red-500"
-              : "text-slate-900 hover:text-red-500"
+            isWishlisted ? "text-red-500" : "text-slate-900 hover:text-red-500"
           }`}
         >
-          <Heart
-            size={18}
-            fill={
-              isWishlisted
-                ? "currentColor"
-                : "none"
-            }
-          />
+          <Heart size={18} fill={isWishlisted ? "currentColor" : "none"} />
         </button>
 
         {/* Image */}
 
         <img
-          src={product.image}
+          src={getProductImage(product.name, product.image)}
           onError={(event) => {
             event.currentTarget.onerror = null;
             event.currentTarget.src = "/images/products/placeholder.webp";
@@ -195,7 +163,6 @@ function ProductCard({ product }) {
           alt={product.name}
           className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-105"
         />
-
       </div>
 
       {/* =========================
@@ -203,7 +170,6 @@ function ProductCard({ product }) {
       ========================== */}
 
       <div className="p-5">
-
         {/* Product Name */}
 
         <h3 className="mb-2 line-clamp-2 text-base font-semibold text-slate-900">
@@ -215,20 +181,11 @@ function ProductCard({ product }) {
         ========================== */}
 
         <div className="mb-3 flex items-center gap-1 text-sm">
+          <Star size={16} className="fill-yellow-400 text-yellow-400" />
 
-          <Star
-            size={16}
-            className="fill-yellow-400 text-yellow-400"
-          />
+          <span className="font-medium">{product.rating}</span>
 
-          <span className="font-medium">
-            {product.rating}
-          </span>
-
-          <span className="text-slate-400">
-            ({product.reviews} review)
-          </span>
-
+          <span className="text-slate-400">({product.reviews} review)</span>
         </div>
 
         {/* =========================
@@ -236,7 +193,6 @@ function ProductCard({ product }) {
         ========================== */}
 
         <div className="mb-4">
-
           <p className="text-lg font-bold text-blue-600">
             Rp {product.price.toLocaleString("id-ID")}
           </p>
@@ -246,7 +202,6 @@ function ProductCard({ product }) {
               Rp {product.oldPrice.toLocaleString("id-ID")}
             </p>
           )}
-
         </div>
 
         {/* =========================
@@ -258,12 +213,9 @@ function ProductCard({ product }) {
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700"
         >
           <ShoppingCart size={18} />
-
           Tambah ke Keranjang
         </button>
-
       </div>
-
     </div>
   );
 }

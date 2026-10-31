@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
 import { Clock, ShoppingCart } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import products from "../../data/products";
+import { useToast } from "../../contexts/ToastContext";
+import { useCatalogProducts } from "../../hooks/useCatalogProducts";
 
 const SALE_DURATION = 3 * 60 * 60 ; // Untuk testing. Ganti ke 3 * 60 * 60 setelah selesai.
 const TIMER_KEY = "marchelFlashSaleEnd";
@@ -72,13 +72,26 @@ function readSaleState(catalog) {
 }
 
 function FlashSale() {
-  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const { products, loading, error } = useCatalogProducts();
 
-  const [sale, setSale] = useState(() => readSaleState(products));
-  const [now, setNow] = useState(Date.now());
+  const [sale, setSale] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
   const [addingProduct, setAddingProduct] = useState(null);
 
   useEffect(() => {
+    if (products.length === 0 || sale) return undefined;
+
+    const initializeSale = window.setTimeout(() => {
+      setSale(readSaleState(products));
+    }, 0);
+
+    return () => window.clearTimeout(initializeSale);
+  }, [products, sale]);
+
+  useEffect(() => {
+    if (!sale) return;
+
     try {
       localStorage.setItem(TIMER_KEY, String(sale.endTime));
       localStorage.setItem(PERIOD_KEY, String(sale.period));
@@ -97,6 +110,8 @@ function FlashSale() {
       setNow(currentTime);
 
       setSale((previous) => {
+        if (!previous || products.length === 0) return previous;
+
         if (currentTime < previous.endTime) {
           return previous;
         }
@@ -120,18 +135,17 @@ function FlashSale() {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [products]);
 
-  const remaining = Math.max(
-    0,
-    Math.ceil((sale.endTime - now) / 1000)
-  );
+  const remaining = sale
+    ? Math.max(0, Math.ceil((sale.endTime - now) / 1000))
+    : 0;
 
   const hours = Math.floor(remaining / 3600);
   const minutes = Math.floor((remaining % 3600) / 60);
   const seconds = remaining % 60;
 
-  const flashSaleProducts = sale.selection
+  const flashSaleProducts = (sale?.selection || [])
     .map((selection) => {
       const product = products.find(
         (item) => String(item.id) === String(selection.id)
@@ -155,9 +169,9 @@ function FlashSale() {
     })
     .filter(Boolean);
 
-  const handleBuyNow = (product) => {
+  const handleAddToCart = (product) => {
     if (product.stock <= 0) {
-      window.alert("Maaf, produk ini sedang habis.");
+      showToast("Maaf, produk ini sedang habis.", "error");
       return;
     }
 
@@ -185,7 +199,7 @@ function FlashSale() {
         );
 
         if (currentQuantity >= product.stock) {
-          window.alert("Jumlah produk sudah mencapai batas stok.");
+          showToast("Jumlah produk sudah mencapai batas stok.", "error");
           return;
         }
 
@@ -207,10 +221,11 @@ function FlashSale() {
       window.dispatchEvent(new Event("cartUpdated"));
 
       setAddingProduct(product.id);
-      navigate("/checkout");
+      showToast(`${product.name} berhasil ditambahkan ke keranjang!`, "success");
+      window.setTimeout(() => setAddingProduct(null), 300);
     } catch (error) {
-      console.error("Gagal membeli produk Flash Sale:", error);
-      window.alert("Gagal memproses pembelian. Silakan coba lagi.");
+      console.error("Gagal menambahkan produk Flash Sale ke keranjang:", error);
+      showToast("Gagal menambahkan produk. Silakan coba lagi.", "error");
       setAddingProduct(null);
     }
   };
@@ -255,6 +270,22 @@ function FlashSale() {
 
       {/* PRODUCTS FROM MAIN CATALOG */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {loading && (
+          <p className="col-span-full text-center text-slate-500">
+            Memuat produk...
+          </p>
+        )}
+
+        {!loading && error && (
+          <p className="col-span-full text-center text-red-500">{error}</p>
+        )}
+
+        {!loading && !error && flashSaleProducts.length === 0 && (
+          <p className="col-span-full text-center text-slate-500">
+            Belum ada produk tersedia.
+          </p>
+        )}
+
         {flashSaleProducts.map((product) => (
           <div
             key={product.id}
@@ -266,7 +297,11 @@ function FlashSale() {
               </span>
 
               <img
-                src={product.image}
+                src={product.image || "/images/products/placeholder.webp"}
+                onError={(event) => {
+                  event.currentTarget.onerror = null;
+                  event.currentTarget.src = "/images/products/placeholder.webp";
+                }}
                 alt={product.name}
                 className="h-full w-full object-contain p-6"
               />
@@ -311,7 +346,7 @@ function FlashSale() {
 
               <button
                 type="button"
-                onClick={() => handleBuyNow(product)}
+                onClick={() => handleAddToCart(product)}
                 disabled={
                   addingProduct === product.id ||
                   product.stock <= 0
@@ -321,8 +356,8 @@ function FlashSale() {
                 <ShoppingCart size={18} />
 
                 {addingProduct === product.id
-                  ? "Memproses..."
-                  : "Beli Sekarang"}
+                  ? "Ditambahkan"
+                  : "Tambah ke Keranjang"}
               </button>
             </div>
           </div>

@@ -48,6 +48,9 @@ const getStatusStyle = (status) => {
     case "Menunggu Pembayaran":
       return "bg-amber-50 text-amber-700";
 
+    case "Menunggu Konfirmasi":
+      return "bg-blue-50 text-blue-700";
+
     default:
       return "bg-gray-100 text-gray-700";
   }

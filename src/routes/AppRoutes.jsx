@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+import ScrollToTop from "../components/layout/ScrollToTop";
 import MainLayout from "../layouts/MainLayout";
 
 import Home from "../pages/Home/Home";
@@ -13,22 +14,68 @@ import ProductDetail from "../pages/ProductDetail/ProductDetail";
 import Checkout from "../pages/Checkout/Checkout";
 import OrderSuccess from "../pages/OrderSuccess/OrderSuccess";
 import OrderHistory from "../pages/OrderHistory/OrderHistory";
+import AdminPlaceholder from "../pages/Admin/AdminPlaceholder";
+import AdminProducts from "../pages/Admin/AdminProducts";
+import AdminLayout from "../layouts/AdminLayout";
+import ProtectedRoute from "./ProtectedRoute";
+import AdminRoute from "./AdminRoute";
 
 function AppRoutes() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
-        {/* Semua halaman menggunakan MainLayout */}
+        {/* Halaman customer menggunakan MainLayout */}
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/product" element={<Product />} />
-          <Route path="/cart" element={<Cart />} />
+          <Route
+            path="/cart"
+            element={
+              <ProtectedRoute>
+                <Cart />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/checkout" element={<Checkout />} />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedRoute>
+                <Checkout />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/order-success" element={<OrderSuccess />} />
-          <Route path="/orders" element={<OrderHistory />} />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute>
+                <OrderHistory />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
+
+        <Route
+          path="/admin/*"
+          element={
+            <AdminRoute>
+              <AdminLayout />
+            </AdminRoute>
+          }
+        >
+          <Route index element={<AdminPlaceholder />} />
+          <Route path="products" element={<AdminProducts />} />
         </Route>
 
         {/* Halaman tanpa Navbar & Footer */}

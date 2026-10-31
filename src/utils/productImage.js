@@ -10,6 +10,7 @@ const productImageMap = {
   "smartwatch series 9": "/images/products/apple-watch-series-9.webp",
   "wireless earbuds pro": "/images/products/airpods-pro.webp",
   "headphone wireless": "/images/products/sony-wh1000xm5.webp",
+  "wireless headphones": "/images/products/sony-wh1000xm5.webp",
   "sneakers casual": "/images/products/nike-air-jordan.webp",
   "sneakers sport": "/images/products/sneakers-sport.webp",
   "playstation 5": "/images/products/playstation-5-controller.webp",
@@ -18,5 +19,5 @@ const productImageMap = {
 
 export function getProductImage(name, fallback) {
   const key = String(name || "").trim().toLowerCase();
-  return productImageMap[key] || fallback || "/images/products/placeholder.webp";
+  return fallback || productImageMap[key] || "/images/products/placeholder.webp";
 }

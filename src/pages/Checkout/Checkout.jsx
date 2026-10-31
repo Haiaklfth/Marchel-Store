@@ -1,6 +1,7 @@
 import { getProductImage } from "../../utils/productImage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/authContext";
 
 const formatRupiah = (number) =>
   new Intl.NumberFormat("id-ID", {
@@ -23,6 +24,7 @@ const paymentOptions = [
 
 function Checkout() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [cart, setCart] = useState([]);
   const [shippingId, setShippingId] = useState("regular");
@@ -56,14 +58,14 @@ function Checkout() {
 
       setForm((previousForm) => ({
         ...previousForm,
-        name: savedProfile.name || previousForm.name,
+        name: user?.name || previousForm.name,
         phone: savedProfile.phone || previousForm.phone,
         address: savedProfile.address || previousForm.address,
       }));
     } catch (error) {
       console.error("Gagal memuat profil:", error);
     }
-  }, []);
+  }, [user]);
 
   const subtotal = useMemo(
     () =>
@@ -108,7 +110,10 @@ function Checkout() {
         subtotal,
         shippingCost,
         total,
-        status: "Menunggu Pembayaran",
+        status:
+          paymentMethod === "cod"
+            ? "Menunggu Konfirmasi"
+            : "Menunggu Pembayaran",
         createdAt: new Date().toISOString(),
       };
 

@@ -1,11 +1,11 @@
 
 import { useNavigate } from "react-router-dom";
 
-function CategoryCard({ name, icon }) {
+function CategoryCard({ name, slug, icon }) {
   const navigate = useNavigate();
 
   const handleClick = () => {
-    navigate(`/product?category=${encodeURIComponent(name)}`);
+    navigate(`/product?category=${encodeURIComponent(slug || name)}`);
   };
 
   return (

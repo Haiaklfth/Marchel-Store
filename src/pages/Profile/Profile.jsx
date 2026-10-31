@@ -16,6 +16,7 @@ import {
   X,
   CheckCircle2,
 } from "lucide-react";
+import { useAuth } from "../../contexts/authContext";
 
 const PROFILE_KEY = "profile";
 
@@ -59,6 +60,7 @@ function getCount(key, countQuantity = false) {
 }
 
 function Profile() {
+  const { user } = useAuth();
   const [profile, setProfile] = useState(emptyProfile);
   const [formData, setFormData] = useState(emptyProfile);
   const [isEditing, setIsEditing] = useState(false);
@@ -69,7 +71,14 @@ function Profile() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setProfile(getSavedProfile());
+    const savedProfile = getSavedProfile();
+
+    setProfile({
+      ...savedProfile,
+      name: user?.name || "",
+      email: user?.email || "",
+      role: user?.role || "",
+    });
 
     const updateCounts = () => {
       setOrderCount(getCount("orders"));
@@ -88,7 +97,7 @@ function Profile() {
       window.removeEventListener("cartUpdated", updateCounts);
       window.removeEventListener("wishlistUpdated", updateCounts);
     };
-  }, []);
+  }, [user]);
 
   const handleEdit = () => {
     setFormData({ ...profile });
@@ -123,8 +132,9 @@ function Profile() {
     }
 
     const normalizedProfile = {
-      name: formData.name.trim(),
-      email: formData.email.trim(),
+      name: user?.name || "",
+      email: user?.email || "",
+      role: user?.role || "",
       phone: formData.phone.trim(),
       address: formData.address.trim(),
     };
@@ -200,14 +210,14 @@ function Profile() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <h2 className="break-words text-xl font-bold text-gray-900">
-                  {profile.name || "Pengguna Marchel Store"}
+                  {user?.name || "Pengguna Marchel Store"}
                 </h2>
                 <p className="mt-1 break-all text-sm text-gray-500">
-                  {profile.email || "Lengkapi email profil kamu"}
+                  {user?.email || "Lengkapi email profil kamu"}
                 </p>
                 <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
                   <UserRound size={14} />
-                  Akun Pengguna
+                  Akun {user?.role || "Pengguna"}
                 </span>
               </div>
 
@@ -270,7 +280,7 @@ function Profile() {
                   type="text"
                   autoComplete="name"
                   value={formData.name}
-                  onChange={handleChange}
+                  readOnly
                   placeholder="Masukkan nama lengkap"
                   required
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -290,7 +300,7 @@ function Profile() {
                   type="email"
                   autoComplete="email"
                   value={formData.email}
-                  onChange={handleChange}
+                  readOnly
                   placeholder="nama@email.com"
                   required
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
@@ -363,7 +373,7 @@ function Profile() {
                 <div className="min-w-0">
                   <p className="text-sm text-gray-500">Nama lengkap</p>
                   <p className="mt-1 break-words font-medium text-gray-900">
-                    {profile.name || "Belum diisi"}
+                    {user?.name || "Belum diisi"}
                   </p>
                 </div>
               </div>
@@ -373,7 +383,7 @@ function Profile() {
                 <div className="min-w-0">
                   <p className="text-sm text-gray-500">Email</p>
                   <p className="mt-1 break-all font-medium text-gray-900">
-                    {profile.email || "Belum diisi"}
+                    {user?.email || "Belum diisi"}
                   </p>
                 </div>
               </div>
@@ -398,7 +408,7 @@ function Profile() {
                 </div>
               </div>
 
-              {!profile.name && (
+              {!user?.name && (
                 <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-700">
                   Lengkapi profil kamu agar informasi penerima lebih praktis saat checkout.
                 </p>

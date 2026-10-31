@@ -12,6 +12,19 @@ dist
 dist-ssr
 *.local
 
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Backend generated and local files
+backend/node_modules/
+backend/src/generated/prisma/
+backend/.agents/
+backend/.claude/
+backend/.cursor/
+backend/.devin/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
