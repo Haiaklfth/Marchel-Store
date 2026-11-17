@@ -89,6 +89,8 @@ model Order {
   userId    String
   status    OrderStatus @default(PENDING)
   total     Decimal     @db.Decimal(12, 2)
+  paymentMethod String?
+  transferAccountSnapshot Json?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
@@ -105,4 +107,16 @@ model OrderItem {
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
+}
+
+model BankAccount {
+  id            String   @id @default(cuid())
+  bankName      String
+  accountHolder String
+  accountNumber String
+  isActive      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive, createdAt])
 }
