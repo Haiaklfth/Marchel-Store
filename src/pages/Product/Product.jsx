@@ -3,8 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { getCategories } from "../../services/categoryService";
 import { getProducts } from "../../services/productService";
 import { getProductImage } from "../../utils/productImage";
+import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 function Product() {
+  const [revealRef, revealClassName] = useScrollReveal();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // State produk dari backend
@@ -181,9 +183,9 @@ function Product() {
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-6 py-10">
+    <section ref={revealRef} className={`${revealClassName} mx-auto max-w-7xl px-6 py-10`}>
       {/* HEADER */}
-      <div className="mb-8">
+      <div className="motion-stagger-item mb-8" style={{ "--motion-index": 0 }}>
         <h1 className="text-4xl font-bold text-gray-900">Semua Produk</h1>
 
         <p className="mt-2 text-gray-500">
@@ -227,7 +229,7 @@ function Product() {
       {/* CONTENT */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
         {/* FILTER SIDEBAR */}
-        <aside className="h-fit rounded-2xl border border-gray-200 p-6">
+        <aside className="motion-stagger-item h-fit rounded-2xl border border-gray-200 p-6" style={{ "--motion-index": 1 }}>
           <div className="mb-5 flex items-center justify-between">
             <h2 className="text-lg font-semibold">Filter</h2>
 
@@ -291,7 +293,7 @@ function Product() {
         </aside>
 
         {/* PRODUCT AREA */}
-        <div className="lg:col-span-3">
+        <div className="motion-stagger-item lg:col-span-3" style={{ "--motion-index": 2 }}>
           {/* LOADING */}
           {loading ? (
             <div className="rounded-2xl border border-gray-200 py-20 text-center">
@@ -338,11 +340,12 @@ function Product() {
 
               {/* PRODUCT GRID */}
               {filteredProducts.length > 0 ? (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredProducts.map((product) => (
+                <div className="motion-reveal is-revealed grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                  {filteredProducts.map((product, index) => (
                     <div
                       key={product.id}
-                      className="overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:shadow-lg"
+                      style={{ "--motion-index": Math.min(index, 5) }}
+                      className="motion-stagger-item group overflow-hidden rounded-2xl border border-gray-200 bg-white transition-[transform,box-shadow] duration-400 hover:-translate-y-1 hover:shadow-lg"
                     >
                       <Link to={`/product/${product.id}`} className="block">
                         {/* IMAGE */}
@@ -350,7 +353,8 @@ function Product() {
                           <img
                             src={getProductImage(product.name, product.image)}
                             alt={product.name}
-                            className="h-full w-full object-contain p-6"
+                            loading="lazy"
+                            className="h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-[1.02]"
                             onError={(event) => {
                               event.currentTarget.onerror = null;
                               event.currentTarget.src =

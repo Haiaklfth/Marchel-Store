@@ -1,13 +1,10 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useState,
 } from "react";
 
 import Toast from "../components/ui/Toast";
-
-const ToastContext = createContext(null);
+import { ToastContext } from "./toastContext";
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
@@ -55,16 +52,4 @@ export function ToastProvider({ children }) {
       </div>
     </ToastContext.Provider>
   );
-}
-
-export function useToast() {
-  const context = useContext(ToastContext);
-
-  if (!context) {
-    throw new Error(
-      "useToast harus digunakan di dalam ToastProvider."
-    );
-  }
-
-  return context;
 }

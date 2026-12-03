@@ -248,6 +248,7 @@ function OrderHistory() {
                               <img
                                 src={item.image}
                                 alt={item.name || "Produk"}
+                                loading="lazy"
                                 className="h-full w-full object-contain p-2"
                               />
                             </div>

@@ -1,13 +1,7 @@
 const bcrypt = require("bcryptjs");
 const express = require("express");
 const jwt = require("jsonwebtoken");
-const prisma = require("../prisma");
-const {
-  AUTH_COOKIE_NAME,
-  requireAuth,
-} = require("../middleware/authMiddleware");
-
-const router = express.Router();
+const { AUTH_COOKIE_NAME } = require("../middleware/authMiddleware");
 const TOKEN_EXPIRY = "1d";
 const COOKIE_MAX_AGE = 24 * 60 * 60 * 1000;
 
@@ -50,13 +44,13 @@ function validateCredentials(body, includeName = false) {
   return { name, email, password };
 }
 
-function setAuthCookie(res, user) {
+function setAuthCookie(res, user, jwtSecret, nodeEnv) {
   const token = jwt.sign(
     { sub: user.id, role: user.role },
-    process.env.JWT_SECRET,
+    jwtSecret,
     { expiresIn: TOKEN_EXPIRY },
   );
-  const secure = process.env.NODE_ENV === "production";
+  const secure = nodeEnv === "production";
   const cookie = [
     `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}`,
     "HttpOnly",
@@ -71,7 +65,10 @@ function setAuthCookie(res, user) {
   res.setHeader("Set-Cookie", cookie);
 }
 
-router.post("/register", async (req, res) => {
+function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
+  const router = express.Router();
+
+  router.post("/register", async (req, res) => {
   const validation = validateCredentials(req.body || {}, true);
 
   if (validation.error) {
@@ -88,7 +85,7 @@ router.post("/register", async (req, res) => {
       },
     });
 
-    setAuthCookie(res, user);
+    setAuthCookie(res, user, jwtSecret, nodeEnv);
     return res.status(201).json({
       status: "OK",
       data: { user: publicUser(user) },
@@ -107,9 +104,9 @@ router.post("/register", async (req, res) => {
       message: "Registrasi gagal.",
     });
   }
-});
+  });
 
-router.post("/login", async (req, res) => {
+  router.post("/login", async (req, res) => {
   const validation = validateCredentials(req.body || {});
 
   if (validation.error) {
@@ -128,7 +125,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    setAuthCookie(res, user);
+    setAuthCookie(res, user, jwtSecret, nodeEnv);
     return res.json({
       status: "OK",
       data: { user: publicUser(user) },
@@ -140,9 +137,9 @@ router.post("/login", async (req, res) => {
       message: "Login gagal.",
     });
   }
-});
+  });
 
-router.get("/me", requireAuth, async (req, res) => {
+  router.get("/me", auth.requireAuth, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user.sub },
@@ -166,10 +163,10 @@ router.get("/me", requireAuth, async (req, res) => {
       message: "Gagal mengambil data user.",
     });
   }
-});
+  });
 
-router.post("/logout", (req, res) => {
-  const secure = process.env.NODE_ENV === "production";
+  router.post("/logout", (req, res) => {
+  const secure = nodeEnv === "production";
   const cookie = [
     `${AUTH_COOKIE_NAME}=`,
     "HttpOnly",
@@ -183,6 +180,9 @@ router.post("/logout", (req, res) => {
 
   res.setHeader("Set-Cookie", cookie);
   return res.json({ status: "OK", message: "Logout berhasil." });
-});
+  });
 
-module.exports = router;
+  return router;
+}
+
+module.exports = createAuthRoutes;

@@ -9,3 +9,8 @@ export async function deleteAdminUser(id) {
   const response = await api.delete(`/admin/users/${id}`);
   return response.data;
 }
+
+export async function updateAdminUserRole(id, role) {
+  const response = await api.patch(`/admin/users/${id}/role`, { role });
+  return response.data.data;
+}

@@ -1,11 +1,4 @@
 const express = require("express");
-const prisma = require("../prisma");
-const {
-  requireAdmin,
-  requireAuth,
-} = require("../middleware/authMiddleware");
-
-const router = express.Router();
 
 const revenueStatuses = [
   "PAID",
@@ -14,9 +7,11 @@ const revenueStatuses = [
   "COMPLETED",
 ];
 
-router.use(requireAuth, requireAdmin);
+function createAdminDashboardRoutes({ prisma, auth }) {
+  const router = express.Router();
+  router.use(auth.requireAuth, auth.requireAdmin);
 
-router.get("/stats", async (req, res) => {
+  router.get("/stats", async (req, res) => {
   try {
     const [
       totalUsers,
@@ -90,6 +85,9 @@ router.get("/stats", async (req, res) => {
       message: "Gagal mengambil data dashboard.",
     });
   }
-});
+  });
 
-module.exports = router;
+  return router;
+}
+
+module.exports = createAdminDashboardRoutes;

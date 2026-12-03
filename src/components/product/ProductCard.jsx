@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Heart, Star, ShoppingCart } from "lucide-react";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 import { getProductImage } from "../../utils/productImage";
 
-function ProductCard({ product }) {
+function ProductCard({ product, featured = false }) {
   const { showToast } = useToast();
   // =========================
   // WISHLIST STATE
@@ -124,12 +124,12 @@ function ProductCard({ product }) {
   // =========================
 
   return (
-    <div className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+    <div className="group flex min-w-0 flex-col overflow-hidden border border-midnight-border/75 bg-card-surface transition-[transform,border-color,box-shadow] duration-400 hover:-translate-y-1 hover:border-accent-primary/45 hover:shadow-panel">
       {/* =========================
           PRODUCT IMAGE
       ========================== */}
 
-      <div className="relative flex h-56 items-center justify-center bg-slate-50">
+      <div className={`relative flex ${featured ? "aspect-[4/3] lg:aspect-[2/1]" : "aspect-[4/3]"} shrink-0 items-center justify-center bg-editorial-paper`}>
         {/* Discount */}
 
         {product.discount && (
@@ -145,8 +145,8 @@ function ProductCard({ product }) {
           aria-label={
             isWishlisted ? "Hapus dari wishlist" : "Tambah ke wishlist"
           }
-          className={`absolute right-3 top-3 z-10 rounded-full bg-white p-2 shadow-sm transition ${
-            isWishlisted ? "text-red-500" : "text-slate-900 hover:text-red-500"
+          className={`absolute right-3 top-3 z-10 rounded-full border border-forest-ink/10 bg-editorial-paper/90 p-2 text-forest-ink transition duration-200 hover:scale-105 active:scale-95 motion-reduce:transform-none ${
+            isWishlisted ? "text-red-700" : "hover:text-red-700"
           }`}
         >
           <Heart size={18} fill={isWishlisted ? "currentColor" : "none"} />
@@ -161,7 +161,8 @@ function ProductCard({ product }) {
             event.currentTarget.src = "/images/products/placeholder.webp";
           }}
           alt={product.name}
-          className="h-full w-full object-contain p-6 transition duration-300 group-hover:scale-105"
+          loading="lazy"
+          className="h-full w-full object-contain p-5 transition-transform duration-400 group-hover:scale-[1.05] sm:p-7"
         />
       </div>
 
@@ -169,10 +170,10 @@ function ProductCard({ product }) {
           PRODUCT INFO
       ========================== */}
 
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         {/* Product Name */}
 
-        <h3 className="mb-2 line-clamp-2 text-base font-semibold text-slate-900">
+        <h3 className="mb-2 line-clamp-2 min-h-12 font-display text-lg font-normal leading-snug text-text-primary">
           {product.name}
         </h3>
 
@@ -180,24 +181,24 @@ function ProductCard({ product }) {
             RATING
         ========================== */}
 
-        <div className="mb-3 flex items-center gap-1 text-sm">
-          <Star size={16} className="fill-yellow-400 text-yellow-400" />
+        <div className="mb-3 flex min-h-5 items-center gap-1 text-sm">
+          <Star size={15} className="fill-amber-400 text-amber-400" />
 
-          <span className="font-medium">{product.rating}</span>
+          <span className="font-medium text-text-primary">{product.rating}</span>
 
-          <span className="text-slate-400">({product.reviews} review)</span>
+          <span className="text-sm text-text-secondary">({product.reviews} review)</span>
         </div>
 
         {/* =========================
             PRICE
         ========================== */}
 
-        <div className="mb-4">
-          <p className="text-lg font-bold text-blue-600">
+        <div className="mb-4 min-h-12">
+          <p className="text-lg font-medium text-text-primary">
             Rp {product.price.toLocaleString("id-ID")}
           </p>
 
-          {product.oldPrice && (
+          {product.oldPrice && Number(product.oldPrice) > Number(product.price) && (
             <p className="text-sm text-slate-400 line-through">
               Rp {product.oldPrice.toLocaleString("id-ID")}
             </p>
@@ -210,7 +211,7 @@ function ProductCard({ product }) {
 
         <button
           onClick={addToCart}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-medium text-white transition hover:bg-blue-700"
+          className="flex w-full items-center justify-center gap-2 border border-midnight-border px-4 py-3 text-sm font-medium text-text-primary transition duration-200 hover:border-accent-primary hover:bg-elevated-panel active:scale-[.99] focus-visible:outline-2 focus-visible:outline-accent-primary"
         >
           <ShoppingCart size={18} />
           Tambah ke Keranjang

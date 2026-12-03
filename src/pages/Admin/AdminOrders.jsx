@@ -4,7 +4,7 @@ import {
   getAdminOrders,
   updateAdminOrderStatus,
 } from "../../services/adminOrderService";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 
 const statusLabels = {
   PENDING: "Menunggu Pembayaran",
@@ -199,7 +199,7 @@ function AdminOrders() {
                             savingOrderId === order.id ||
                             statusTransitions[order.status]?.length === 1
                           }
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:bg-slate-50 disabled:text-slate-400"
+                          className="admin-select ui-control rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:bg-slate-50 disabled:text-slate-400"
                         >
                           {(statusTransitions[order.status] || [order.status]).map(
                             (status) => (

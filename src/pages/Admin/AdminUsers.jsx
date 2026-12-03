@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../contexts/authContext";
-import { LoaderCircle, RefreshCw, Search, Trash2, X } from "lucide-react";
-import { useToast } from "../../contexts/ToastContext";
-import { deleteAdminUser, getAdminUsers } from "../../services/adminUserService";
+import { LoaderCircle, RefreshCw, Save, Search, Trash2, X } from "lucide-react";
+import { useToast } from "../../contexts/useToast";
+import {
+  deleteAdminUser,
+  getAdminUsers,
+  updateAdminUserRole,
+} from "../../services/adminUserService";
 
 function formatDate(value) {
   return new Date(value).toLocaleDateString("id-ID", {
@@ -19,6 +23,8 @@ function AdminUsers() {
   const [error, setError] = useState("");
   const [userToDelete, setUserToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [roleChanges, setRoleChanges] = useState({});
+  const [savingRoleUserId, setSavingRoleUserId] = useState(null);
   const { user: currentUser } = useAuth();
   const { showToast } = useToast();
 
@@ -27,6 +33,7 @@ function AdminUsers() {
       setIsLoading(true);
       setError("");
       setUsers(await getAdminUsers());
+      setRoleChanges({});
     } catch (requestError) {
       console.error("Gagal memuat pengguna admin:", requestError);
       setError(
@@ -37,6 +44,56 @@ function AdminUsers() {
       setIsLoading(false);
     }
   }, []);
+
+  const handleRoleChange = (userId, role) => {
+    setRoleChanges((previous) => ({
+      ...previous,
+      [userId]: role,
+    }));
+  };
+
+  const handleSaveRole = async (user) => {
+    const nextRole = roleChanges[user.id];
+
+    if (
+      !nextRole ||
+      nextRole === user.role ||
+      user.id === currentUser?.id ||
+      savingRoleUserId
+    ) {
+      return;
+    }
+
+    try {
+      setSavingRoleUserId(user.id);
+      const updatedUser = await updateAdminUserRole(user.id, nextRole);
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.id === updatedUser.id ? { ...item, ...updatedUser } : item,
+        ),
+      );
+      setRoleChanges((previous) => {
+        const next = { ...previous };
+        delete next[user.id];
+        return next;
+      });
+      showToast("Role pengguna berhasil diperbarui.", "success");
+    } catch (requestError) {
+      console.error("Gagal memperbarui role pengguna:", requestError);
+      setRoleChanges((previous) => {
+        const next = { ...previous };
+        delete next[user.id];
+        return next;
+      });
+      showToast(
+        requestError.response?.data?.message ||
+          "Gagal memperbarui role pengguna.",
+        "error",
+      );
+    } finally {
+      setSavingRoleUserId(null);
+    }
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(loadUsers, 0);
@@ -159,9 +216,46 @@ function AdminUsers() {
                     <td className="px-6 py-4 font-semibold text-slate-900">{user.name}</td>
                     <td className="px-6 py-4">{user.email}</td>
                     <td className="px-6 py-4">
-                      <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${user.role === "ADMIN" ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-700"}`}>
-                        {user.role}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          value={roleChanges[user.id] ?? user.role}
+                          onChange={(event) =>
+                            handleRoleChange(user.id, event.target.value)
+                          }
+                          disabled={
+                            user.id === currentUser?.id ||
+                            savingRoleUserId !== null
+                          }
+                          aria-label={`Role ${user.name}`}
+                          title={
+                            user.id === currentUser?.id
+                              ? "Role akun yang sedang digunakan tidak dapat diubah"
+                              : "Pilih role pengguna"
+                          }
+                          className="admin-select ui-control rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70"
+                        >
+                          <option value="CUSTOMER">CUSTOMER</option>
+                          <option value="ADMIN">ADMIN</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleSaveRole(user)}
+                          disabled={
+                            user.id === currentUser?.id ||
+                            !roleChanges[user.id] ||
+                            roleChanges[user.id] === user.role ||
+                            savingRoleUserId !== null
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {savingRoleUserId === user.id ? (
+                            <LoaderCircle className="animate-spin" size={14} />
+                          ) : (
+                            <Save size={14} />
+                          )}
+                          {savingRoleUserId === user.id ? "Menyimpan..." : "Simpan"}
+                        </button>
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-6 py-4">{formatDate(user.createdAt)}</td>
                     <td className="px-6 py-4 text-right">

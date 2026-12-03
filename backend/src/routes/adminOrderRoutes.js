@@ -1,11 +1,4 @@
 const express = require("express");
-const prisma = require("../prisma");
-const {
-  requireAdmin,
-  requireAuth,
-} = require("../middleware/authMiddleware");
-
-const router = express.Router();
 
 const allowedStatuses = new Set([
   "PENDING",
@@ -25,9 +18,11 @@ const allowedTransitions = {
   CANCELLED: new Set(),
 };
 
-router.use(requireAuth, requireAdmin);
+function createAdminOrderRoutes({ prisma, auth }) {
+  const router = express.Router();
+  router.use(auth.requireAuth, auth.requireAdmin);
 
-router.get("/", async (req, res) => {
+  router.get("/", async (req, res) => {
   try {
     const orders = await prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -79,9 +74,9 @@ router.get("/", async (req, res) => {
       message: "Gagal mengambil data pesanan.",
     });
   }
-});
+  });
 
-router.patch("/:id/status", async (req, res) => {
+  router.patch("/:id/status", async (req, res) => {
   const { id } = req.params;
   const nextStatus = req.body?.status;
 
@@ -165,6 +160,9 @@ router.patch("/:id/status", async (req, res) => {
       message: "Gagal memperbarui status pesanan.",
     });
   }
-});
+  });
 
-module.exports = router;
+  return router;
+}
+
+module.exports = createAdminOrderRoutes;

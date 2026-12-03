@@ -1,8 +1,4 @@
 const express = require("express");
-const prisma = require("../prisma");
-const { requireAuth } = require("../middleware/authMiddleware");
-
-const router = express.Router();
 
 const shippingPrices = {
   regular: 15000,
@@ -10,13 +6,14 @@ const shippingPrices = {
   "same-day": 35000,
 };
 
-const paymentMethods = new Set(["transfer", "ewallet", "cod"]);
+const paymentMethods = new Set(["transfer"]);
 
-function serializeOrder(order) {
-  return {
+function serializeOrder(order, { includeTransferInstructions = false } = {}) {
+  const serialized = {
     id: order.id,
     status: order.status,
     total: Number(order.total),
+    paymentMethod: order.paymentMethod ?? null,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     customer: order.user
@@ -31,6 +28,13 @@ function serializeOrder(order) {
       price: Number(item.price),
     })),
   };
+
+  if (includeTransferInstructions && order.paymentMethod === "transfer") {
+    serialized.transferAccountSnapshot = order.transferAccountSnapshot ?? null;
+  } else if (includeTransferInstructions) {
+    serialized.transferAccountSnapshot = null;
+  }
+  return serialized;
 }
 
 function orderInclude() {
@@ -90,9 +94,11 @@ function validateCheckout(body) {
   return null;
 }
 
-router.use(requireAuth);
+function createOrderRoutes({ prisma, auth }) {
+  const router = express.Router();
+  router.use(auth.requireAuth);
 
-router.post("/", async (req, res) => {
+  router.post("/", async (req, res) => {
   const validationError = validateCheckout(req.body || {});
   if (validationError) {
     return res.status(400).json({ status: "ERROR", message: validationError });
@@ -134,10 +140,42 @@ router.post("/", async (req, res) => {
       }
 
       const total = subtotal + shippingPrices[req.body.shippingId];
+      let transferAccountSnapshot = null;
+
+      if (req.body.paymentMethod === "transfer") {
+        const activeBankAccounts = await transaction.bankAccount.findMany({
+          where: { isActive: true },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: {
+            bankName: true,
+            accountHolder: true,
+            accountNumber: true,
+          },
+        });
+
+        if (activeBankAccounts.length === 0) {
+          const error = new Error(
+            "Transfer bank belum tersedia karena belum ada rekening merchant aktif.",
+          );
+          error.statusCode = 409;
+          throw error;
+        }
+
+        transferAccountSnapshot = activeBankAccounts.map((account) => ({
+          bankName: account.bankName,
+          accountHolder: account.accountHolder,
+          accountNumber: account.accountNumber,
+        }));
+      }
+
       const createdOrder = await transaction.order.create({
         data: {
           userId: req.user.sub,
           total,
+          paymentMethod: req.body.paymentMethod,
+          ...(transferAccountSnapshot
+            ? { transferAccountSnapshot }
+            : {}),
           items: {
             create: products.map((product) => ({
               productId: product.id,
@@ -169,7 +207,7 @@ router.post("/", async (req, res) => {
 
     return res.status(201).json({
       status: "OK",
-      data: serializeOrder(order),
+      data: serializeOrder(order, { includeTransferInstructions: true }),
     });
   } catch (error) {
     if (error.statusCode) {
@@ -184,9 +222,9 @@ router.post("/", async (req, res) => {
       message: "Pesanan gagal dibuat.",
     });
   }
-});
+  });
 
-router.get("/", async (req, res) => {
+  router.get("/", async (req, res) => {
   try {
     const orders = await prisma.order.findMany({
       where: { userId: req.user.sub },
@@ -197,7 +235,7 @@ router.get("/", async (req, res) => {
     return res.json({
       status: "OK",
       total: orders.length,
-      data: orders.map(serializeOrder),
+      data: orders.map((order) => serializeOrder(order)),
     });
   } catch (error) {
     console.error("Gagal mengambil riwayat pesanan:", error);
@@ -206,6 +244,39 @@ router.get("/", async (req, res) => {
       message: "Gagal mengambil riwayat pesanan.",
     });
   }
-});
+  });
 
-module.exports = router;
+  router.get("/:id", async (req, res) => {
+    if (typeof req.params.id !== "string" || req.params.id.trim() === "") {
+      return res.status(400).json({ status: "ERROR", message: "ID pesanan tidak valid." });
+    }
+
+    try {
+      const order = await prisma.order.findFirst({
+        where: { id: req.params.id, userId: req.user.sub },
+        include: orderInclude(),
+      });
+
+      if (!order) {
+        return res.status(404).json({
+          status: "ERROR",
+          message: "Pesanan tidak ditemukan.",
+        });
+      }
+
+      return res.json({
+        status: "OK",
+        data: serializeOrder(order, { includeTransferInstructions: true }),
+      });
+    } catch {
+      return res.status(500).json({
+        status: "ERROR",
+        message: "Gagal mengambil detail pesanan.",
+      });
+    }
+  });
+
+  return router;
+}
+
+module.exports = createOrderRoutes;

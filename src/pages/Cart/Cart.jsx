@@ -1,27 +1,25 @@
 import { getProductImage } from "../../utils/productImage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 
 function Cart() {
-  const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState(() => {
+    const savedCart = JSON.parse(localStorage.getItem("cart")) || [];
+    return savedCart.map((item) => ({
+      ...item,
+      quantity: Number(item.quantity) || 1,
+    }));
+  });
+  const initialCartRef = useRef(cartItems);
 
   // =========================
   // LOAD CART
   // =========================
 
   useEffect(() => {
-    const savedCart = JSON.parse(localStorage.getItem("cart")) || [];
-
-    const normalizedCart = savedCart.map((item) => ({
-      ...item,
-      quantity: Number(item.quantity) || 1,
-    }));
-
-    setCartItems(normalizedCart);
-
-    localStorage.setItem("cart", JSON.stringify(normalizedCart));
-  }, []);
+    localStorage.setItem("cart", JSON.stringify(initialCartRef.current));
+  }, [initialCartRef]);
 
   // =========================
   // FORMAT PRICE
@@ -149,6 +147,7 @@ function Cart() {
                       event.currentTarget.src = "/images/products/placeholder.webp";
                     }}
                     alt={item.name}
+                    loading="lazy"
                     className="w-full h-full object-contain p-3"
                   />
                 </div>

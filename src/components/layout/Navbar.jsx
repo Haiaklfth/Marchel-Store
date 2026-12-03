@@ -8,20 +8,79 @@ import {
   Search,
   Heart,
   LogOut,
+  Menu,
   ShoppingCart,
   User,
+  X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/authContext";
+import BrandLogo from "../brand/BrandLogo";
+
+const readCartCount = () => {
+  try {
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    return cart.reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+  } catch {
+    return 0;
+  }
+};
+
+const readWishlistCount = () => {
+  try {
+    const wishlist = JSON.parse(localStorage.getItem("wishlist") || "[]");
+    return wishlist.length;
+  } catch {
+    return 0;
+  }
+};
 
 function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
-  const [cartCount, setCartCount] = useState(0);
-  const [wishlistCount, setWishlistCount] = useState(0);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
   const navigate = useNavigate();
   const location = useLocation();
+  const [cartCount, setCartCount] = useState(readCartCount);
+  const [wishlistCount, setWishlistCount] = useState(readWishlistCount);
+  const [searchTerm, setSearchTerm] = useState(() => {
+    if (location.pathname !== "/product") return "";
+    return new URLSearchParams(location.search).get("search") || "";
+  });
+  const [searchLocationKey, setSearchLocationKey] = useState(location.key);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(() =>
+    typeof window !== "undefined" && window.scrollY > 12,
+  );
+
+  if (searchLocationKey !== location.key) {
+    setSearchLocationKey(location.key);
+    setSearchTerm(
+      location.pathname === "/product"
+        ? new URLSearchParams(location.search).get("search") || ""
+        : "",
+    );
+  }
+  const isProductRoute = location.pathname === "/product";
+  const hasCategoryFilter = new URLSearchParams(location.search).has("category");
+
+  const closeMobileMenu = () => setIsMobileMenuOpen(false);
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 12);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsMobileMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   // =========================
   // CART COUNTER
@@ -66,9 +125,6 @@ function Navbar() {
   // =========================
 
   useEffect(() => {
-    updateCartCount();
-    updateWishlistCount();
-
     window.addEventListener("cartUpdated", updateCartCount);
     window.addEventListener(
       "wishlistUpdated",
@@ -103,24 +159,12 @@ function Navbar() {
   }, []);
 
   // =========================
-  // SYNC SEARCH WITH URL
-  // =========================
-
-  useEffect(() => {
-    if (location.pathname === "/product") {
-      const params = new URLSearchParams(location.search);
-      setSearchTerm(params.get("search") || "");
-    } else {
-      setSearchTerm("");
-    }
-  }, [location.pathname, location.search]);
-
-  // =========================
   // HANDLE SEARCH
   // =========================
 
   const handleSearch = (event) => {
     event.preventDefault();
+    closeMobileMenu();
 
     const keyword = searchTerm.trim();
 
@@ -147,112 +191,80 @@ function Navbar() {
     }
   };
 
+  const navLinkClass = (active) =>
+    `rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+      active
+        ? "text-accent-primary"
+        : "text-text-secondary hover:bg-card-surface hover:text-text-primary"
+    }`;
+
+  const iconLinkClass =
+    "relative inline-flex size-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-card-surface hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:size-10";
+
   return (
-    <header className="sticky top-0 z-50 border-b bg-white shadow-sm">
-      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-6 px-6">
-
-        {/* LOGO */}
-
-        <Link to="/" className="flex shrink-0 items-center gap-2">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-xl font-bold text-white">
-            M
-          </div>
-
-          <h1 className="text-2xl font-bold">
-            Marchel
-            <span className="text-blue-600">Store</span>
-          </h1>
+    <header className={`sticky top-0 z-50 border-b border-white/10 text-text-primary backdrop-blur-md transition-[background-color,box-shadow] duration-300 ease-out ${isScrolled ? "bg-midnight-forest/95 shadow-panel" : "bg-elevated-panel/90"}`}>
+      <div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:min-h-20 lg:gap-5 lg:px-8">
+        <Link
+          to="/"
+          aria-label="Marchel Store, Home"
+          className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+        >
+          <BrandLogo size="sm" />
         </Link>
 
-        {/* MENU */}
-
-        <nav className="hidden items-center gap-6 font-medium lg:flex">
-          <Link
-            to="/"
-            className="transition hover:text-blue-600"
-          >
+        <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">
+          <Link to="/" aria-current={location.pathname === "/" ? "page" : undefined} className={navLinkClass(location.pathname === "/")}>
             Home
           </Link>
-
-          <Link
-            to="/product"
-            className="transition hover:text-blue-600"
-          >
+          <Link to="/product" aria-current={isProductRoute && !hasCategoryFilter ? "page" : undefined} className={navLinkClass(isProductRoute && !hasCategoryFilter)}>
             Products
           </Link>
-
-          <Link
-            to="/product"
-            className="transition hover:text-blue-600"
-          >
+          <Link to="/product" aria-current={isProductRoute && hasCategoryFilter ? "page" : undefined} className={navLinkClass(isProductRoute && hasCategoryFilter)}>
             Categories
           </Link>
         </nav>
 
-        {/* SEARCH */}
-
         <form
           onSubmit={handleSearch}
-          className="relative hidden w-full max-w-md md:block"
+          className="relative hidden min-w-0 max-w-sm flex-1 lg:block"
           role="search"
+          aria-label="Pencarian utama"
         >
           <input
             type="search"
             value={searchTerm}
-            onChange={(event) =>
-              setSearchTerm(event.target.value)
-            }
+            onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Cari produk..."
             aria-label="Cari produk"
-            className="w-full rounded-full border border-gray-300 py-3 pl-5 pr-12 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-11 w-full rounded-full border border-midnight-border bg-card-surface py-2.5 pl-4 pr-12 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary/20"
           />
-
           <button
             type="submit"
             aria-label="Cari"
-            className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-gray-500 transition hover:bg-blue-50 hover:text-blue-600"
+            className="absolute right-1.5 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-elevated-panel hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
-            <Search size={18} />
+            <Search size={17} aria-hidden="true" />
           </button>
         </form>
 
-        {/* ICONS */}
-
-        <div className="flex shrink-0 items-center gap-5">
-
-          {/* WISHLIST */}
-
-          <Link
-            to="/wishlist"
-            aria-label="Wishlist"
-            className="relative"
-          >
-            <Heart className="transition hover:text-blue-600" />
-
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <Link to="/wishlist" onClick={closeMobileMenu} aria-label={`Wishlist${wishlistCount ? `, ${wishlistCount} item` : ""}`} className={iconLinkClass}>
+            <Heart size={19} aria-hidden="true" />
             {wishlistCount > 0 && (
-              <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+              <span className="absolute right-0 top-0 flex h-5 min-w-5 -translate-y-1/4 translate-x-1/4 items-center justify-center rounded-full bg-accent-primary px-1 text-[10px] font-bold leading-none text-midnight-forest">
                 {wishlistCount > 99 ? "99+" : wishlistCount}
               </span>
             )}
           </Link>
 
-          {/* CART */}
-
-          <Link
-            to="/cart"
-            aria-label="Keranjang"
-            className="relative"
-          >
-            <ShoppingCart className="transition hover:text-blue-600" />
-
+          <Link to="/cart" onClick={closeMobileMenu} aria-label={`Keranjang${cartCount ? `, ${cartCount} item` : ""}`} className={iconLinkClass}>
+            <ShoppingCart size={19} aria-hidden="true" />
             {cartCount > 0 && (
-              <span className="absolute -right-3 -top-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+              <span className="absolute right-0 top-0 flex h-5 min-w-5 -translate-y-1/4 translate-x-1/4 items-center justify-center rounded-full bg-accent-primary px-1 text-[10px] font-bold leading-none text-midnight-forest">
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
             )}
           </Link>
-
-          {/* PROFILE */}
 
           {isAuthenticated ? (
             <>
@@ -260,61 +272,113 @@ function Navbar() {
                 to="/profile"
                 aria-label={`Profile ${user?.name || ""}`}
                 title={user?.name || "Profile"}
+                onClick={closeMobileMenu}
+                className={`${iconLinkClass} hidden lg:inline-flex`}
               >
-                <User className="transition hover:text-blue-600" />
+                <User size={19} aria-hidden="true" />
               </Link>
-
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
                 aria-label="Logout"
                 title="Logout"
-                className="text-gray-700 transition hover:text-red-600 disabled:opacity-50"
+                className={`${iconLinkClass} hidden disabled:cursor-not-allowed disabled:opacity-50 lg:inline-flex`}
               >
-                <LogOut size={20} />
+                <LogOut size={19} aria-hidden="true" />
               </button>
+              <Link to="/profile" onClick={closeMobileMenu} aria-label={`Profile ${user?.name || ""}`} title={user?.name || "Profile"} className={`${iconLinkClass} lg:hidden`}>
+                <User size={19} aria-hidden="true" />
+              </Link>
             </>
           ) : (
             <Link
               to="/login"
-              aria-label="Login"
-              className="text-sm font-semibold text-blue-600 transition hover:text-blue-700"
+              onClick={closeMobileMenu}
+              className="hidden rounded-full px-4 py-2 text-sm font-semibold text-accent-primary transition-colors hover:bg-card-surface hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:inline-flex"
+            >
+              Masuk
+            </Link>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((open) => !open)}
+            aria-label={isMobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-navigation"
+            className="inline-flex size-9 items-center justify-center rounded-xl text-text-secondary transition-colors hover:bg-card-surface hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:size-10 lg:hidden"
+          >
+            {isMobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:hidden">
+        <form
+          onSubmit={handleSearch}
+          className="relative"
+          role="search"
+          aria-label="Pencarian mobile dan tablet"
+        >
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder="Cari produk..."
+            aria-label="Cari produk"
+            className="h-10 w-full rounded-full border border-midnight-border bg-card-surface py-2 pl-4 pr-11 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent-primary focus:outline-none focus:ring-2 focus:ring-accent-primary/20"
+          />
+          <button
+            type="submit"
+            aria-label="Cari"
+            className="absolute right-1.5 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-elevated-panel hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          >
+            <Search size={17} aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+
+      <nav
+        id="mobile-navigation"
+        aria-label="Navigasi mobile"
+        aria-hidden={!isMobileMenuOpen}
+        inert={!isMobileMenuOpen}
+        className={`mobile-nav-reveal bg-elevated-panel px-4 sm:px-6 lg:hidden ${isMobileMenuOpen ? "is-open border-t border-midnight-border py-3" : ""}`}
+      >
+        <div className="mx-auto grid max-w-7xl gap-1">
+          <Link to="/" onClick={closeMobileMenu} aria-current={location.pathname === "/" ? "page" : undefined} className={navLinkClass(location.pathname === "/")}>
+            Home
+          </Link>
+          <Link to="/product" onClick={closeMobileMenu} aria-current={isProductRoute && !hasCategoryFilter ? "page" : undefined} className={navLinkClass(isProductRoute && !hasCategoryFilter)}>
+            Products
+          </Link>
+          <Link to="/product" onClick={closeMobileMenu} aria-current={isProductRoute && hasCategoryFilter ? "page" : undefined} className={navLinkClass(isProductRoute && hasCategoryFilter)}>
+            Categories
+          </Link>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => {
+                closeMobileMenu();
+                handleLogout();
+              }}
+              disabled={isLoggingOut}
+              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-text-secondary transition-colors hover:bg-card-surface hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary disabled:opacity-50"
+            >
+              {isLoggingOut ? "Keluar..." : "Logout"}
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              onClick={closeMobileMenu}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-card-surface hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             >
               Masuk
             </Link>
           )}
         </div>
-      </div>
-
-      {/* MOBILE SEARCH */}
-
-      <form
-        onSubmit={handleSearch}
-        className="px-6 pb-4 md:hidden"
-        role="search"
-      >
-        <div className="relative">
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(event) =>
-              setSearchTerm(event.target.value)
-            }
-            placeholder="Cari produk..."
-            aria-label="Cari produk"
-            className="w-full rounded-full border border-gray-300 py-2.5 pl-4 pr-12 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          />
-
-          <button
-            type="submit"
-            aria-label="Cari"
-            className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-gray-500 hover:text-blue-600"
-          >
-            <Search size={18} />
-          </button>
-        </div>
-      </form>
+      </nav>
     </header>
   );
 }

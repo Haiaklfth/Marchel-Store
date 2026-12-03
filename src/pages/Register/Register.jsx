@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext";
+import BrandLogo from "../../components/brand/BrandLogo";
+import AuthEditorialPanel from "../../components/auth/AuthEditorialPanel";
 
 function Register() {
+  const mainRef = useRef(null);
   const { register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: "", email: "", password: "" });
@@ -38,27 +41,35 @@ function Register() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-6 py-12">
-      <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-        <div className="mb-8 text-center">
-          <Link to="/" className="text-2xl font-bold text-gray-900">
-            Marchel<span className="text-blue-600">Store</span>
-          </Link>
-          <h1 className="mt-6 text-2xl font-bold text-gray-900">Buat Akun</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Daftar sebagai customer Marchel Store.
-          </p>
+    <main ref={mainRef} className="auth-page-enter theme-midnight grid min-h-screen bg-editorial-paper text-forest-ink md:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] lg:grid-cols-[minmax(0,1.15fr)_minmax(400px,.85fr)]">
+      <AuthEditorialPanel
+        image="/images/products/macbook-air-m2.webp"
+        fallbackImage="/images/products/sony-wh1000xm5.webp"
+        imageAlt="Laptop MacBook Air M2, pilihan komputasi di Marchel Store"
+        eyebrow="Mulai dengan pilihanmu"
+        headline="Temukan ruang untuk hal yang kamu sukai."
+        copy="Buat akun untuk menyimpan pilihan dan melanjutkan pengalaman belanja di Marchel Store."
+      />
+      <section className="auth-form-panel flex w-full items-center justify-center px-6 py-8 sm:px-10 lg:min-h-screen lg:px-10 xl:px-14">
+        <div className="w-full max-w-md">
+        <Link to="/" className="auth-enter auth-form-brand inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-ink">
+          <BrandLogo tone="dark" size="md" />
+        </Link>
+        <div className="mb-6 mt-8">
+          <p className="auth-enter auth-form-welcome mb-3 text-xs font-medium uppercase tracking-[0.18em] text-forest-ink/60">Bergabung dengan Marchel Store</p>
+          <h1 className="auth-enter auth-form-heading font-display text-4xl font-normal tracking-tight text-forest-ink sm:text-5xl">Buat Akun</h1>
+          <p className="auth-enter auth-form-description mt-3 text-sm leading-6 text-forest-ink/70">Daftar untuk menyimpan pilihan dan mengelola pesananmu.</p>
         </div>
 
         {error && (
-          <p className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <p className="mb-5 border-l-2 border-red-700 bg-red-50 px-4 py-3 text-sm text-red-900" role="alert">
             {error}
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label htmlFor="name" className="mb-2 block text-sm font-medium text-gray-700">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="auth-enter auth-form-field-1">
+            <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-forest-ink">
               Nama
             </label>
             <input
@@ -70,12 +81,12 @@ function Register() {
               minLength={2}
               maxLength={100}
               autoComplete="name"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="ui-control h-11 w-full border border-editorial-rule bg-white/65 px-4 text-forest-ink outline-none transition focus:border-forest-ink focus:ring-2 focus:ring-forest-ink/10"
             />
           </div>
 
-          <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">
+          <div className="auth-enter auth-form-field-2">
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-forest-ink">
               Email
             </label>
             <input
@@ -86,12 +97,12 @@ function Register() {
               onChange={handleChange}
               required
               autoComplete="email"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="ui-control h-11 w-full border border-editorial-rule bg-white/65 px-4 text-forest-ink outline-none transition focus:border-forest-ink focus:ring-2 focus:ring-forest-ink/10"
             />
           </div>
 
-          <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
+          <div className="auth-enter auth-form-field-3">
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-forest-ink">
               Password
             </label>
             <input
@@ -104,12 +115,12 @@ function Register() {
               minLength={8}
               maxLength={128}
               autoComplete="new-password"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="ui-control h-11 w-full border border-editorial-rule bg-white/65 px-4 text-forest-ink outline-none transition focus:border-forest-ink focus:ring-2 focus:ring-forest-ink/10"
             />
           </div>
 
-          <div>
-            <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-gray-700">
+          <div className="auth-enter auth-form-field-4">
+            <label htmlFor="confirmPassword" className="mb-1.5 block text-sm font-medium text-forest-ink">
               Konfirmasi password
             </label>
             <input
@@ -123,25 +134,26 @@ function Register() {
               required
               minLength={8}
               autoComplete="new-password"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="ui-control h-11 w-full border border-editorial-rule bg-white/65 px-4 text-forest-ink outline-none transition focus:border-forest-ink focus:ring-2 focus:ring-forest-ink/10"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="auth-enter auth-form-action mt-2 h-12 w-full bg-forest-ink px-4 font-medium text-editorial-paper transition duration-250 hover:bg-elevated-panel active:scale-[.99] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-forest-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? "Mendaftarkan..." : "Daftar"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-gray-500">
+        <p className="auth-enter auth-form-switch mt-6 text-center text-sm text-forest-ink/70">
           Sudah punya akun?{" "}
-          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700">
+          <Link to="/login" className="font-semibold text-forest-ink underline decoration-accent-primary underline-offset-4 hover:text-forest-ink/75">
             Masuk
           </Link>
         </p>
+        </div>
       </section>
     </main>
   );

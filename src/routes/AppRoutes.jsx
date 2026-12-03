@@ -19,9 +19,14 @@ import AdminProducts from "../pages/Admin/AdminProducts";
 import AdminOrders from "../pages/Admin/AdminOrders";
 import AdminUsers from "../pages/Admin/AdminUsers";
 import AdminCategories from "../pages/Admin/AdminCategories";
+import AdminBankAccounts from "../pages/Admin/AdminBankAccounts";
 import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import AdminRoute from "./AdminRoute";
+import InformationPage, {
+  BlogDetailPage,
+  BlogPage,
+} from "../pages/Information/InformationPage";
 
 function AppRoutes() {
   return (
@@ -58,7 +63,14 @@ function AppRoutes() {
               </ProtectedRoute>
             }
           />
-          <Route path="/order-success" element={<OrderSuccess />} />
+          <Route
+            path="/order-success"
+            element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>}
+          />
+          <Route
+            path="/order-success/:orderId"
+            element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>}
+          />
           <Route
             path="/orders"
             element={
@@ -67,6 +79,19 @@ function AppRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route path="/about" element={<InformationPage pageKey="about" />} />
+          <Route path="/careers" element={<InformationPage pageKey="careers" />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogDetailPage />} />
+          <Route path="/partners" element={<InformationPage pageKey="partners" />} />
+          <Route path="/help" element={<InformationPage pageKey="help" />} />
+          <Route path="/how-to-shop" element={<InformationPage pageKey="shopping" />} />
+          <Route path="/shipping" element={<InformationPage pageKey="shipping" />} />
+          <Route path="/returns" element={<InformationPage pageKey="returns" />} />
+          <Route path="/privacy" element={<InformationPage pageKey="privacy" />} />
+          <Route path="/terms" element={<InformationPage pageKey="terms" />} />
+          <Route path="/security" element={<InformationPage pageKey="security" />} />
+          <Route path="/user-terms" element={<InformationPage pageKey="userTerms" />} />
         </Route>
 
         <Route
@@ -80,6 +105,7 @@ function AppRoutes() {
           <Route index element={<AdminPlaceholder />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="orders" element={<AdminOrders />} />
+          <Route path="bank-accounts" element={<AdminBankAccounts />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="categories" element={<AdminCategories />} />
         </Route>

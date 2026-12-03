@@ -226,7 +226,7 @@ function Profile() {
 
         {/* Profile header */}
         <section className="mb-8 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-          <div className="h-28 bg-gradient-to-r from-blue-600 to-blue-400 sm:h-36" />
+          <div className="h-28 bg-elevated-panel sm:h-36" />
 
           <div className="px-5 pb-6 sm:px-8">
             <div className="-mt-10 mb-4 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-blue-100 text-blue-600 shadow-sm">

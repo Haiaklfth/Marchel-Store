@@ -1,12 +1,4 @@
 const express = require("express");
-const prisma = require("../prisma");
-const {
-  requireAdmin,
-  requireAuth,
-} = require("../middleware/authMiddleware");
-
-const router = express.Router();
-router.use(requireAuth, requireAdmin);
 
 function validateCategoryInput(body, { partial = false } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -73,7 +65,11 @@ const categoryInclude = {
   },
 };
 
-router.get("/", async (req, res) => {
+function createAdminCategoryRoutes({ prisma, auth }) {
+  const router = express.Router();
+  router.use(auth.requireAuth, auth.requireAdmin);
+
+  router.get("/", async (req, res) => {
   try {
     const categories = await prisma.category.findMany({
       orderBy: { name: "asc" },
@@ -92,9 +88,9 @@ router.get("/", async (req, res) => {
       message: "Gagal mengambil data kategori.",
     });
   }
-});
+  });
 
-router.post("/", async (req, res) => {
+  router.post("/", async (req, res) => {
   const validation = validateCategoryInput(req.body);
   if (validation.error) {
     return res.status(400).json({
@@ -127,9 +123,9 @@ router.post("/", async (req, res) => {
       message: "Gagal membuat kategori.",
     });
   }
-});
+  });
 
-router.put("/:id", async (req, res) => {
+  router.put("/:id", async (req, res) => {
   if (!req.params.id || typeof req.params.id !== "string") {
     return res.status(400).json({
       status: "ERROR",
@@ -177,6 +173,9 @@ router.put("/:id", async (req, res) => {
       message: "Gagal memperbarui kategori.",
     });
   }
-});
+  });
 
-module.exports = router;
+  return router;
+}
+
+module.exports = createAdminCategoryRoutes;

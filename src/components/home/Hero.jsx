@@ -1,86 +1,44 @@
+import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import BrandLogo from "../brand/BrandLogo";
 import HeroImage from "./HeroImage";
 
 function Hero() {
   const navigate = useNavigate();
 
-  const handleShopNow = () => {
-    navigate("/product");
-  };
-
-  const handleViewCatalog = () => {
-    navigate("/product");
-  };
-
   return (
-    <section className="mx-auto max-w-7xl px-6 py-16">
-      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-        {/* KIRI - Banner Promo */}
-        <div className="relative min-h-[500px]">
-          {/* Background + Slider */}
-          <div className="absolute inset-0 overflow-hidden rounded-3xl bg-blue-600">
-            <HeroImage />
-          </div>
+    <section className="relative isolate min-h-[620px] overflow-hidden bg-secondary-background sm:min-h-[680px] lg:min-h-[min(78vh,780px)]" aria-labelledby="home-hero-title">
+      <div className="absolute inset-y-0 right-0 w-full bg-editorial-paper sm:w-[62%] lg:w-[58%]">
+        <HeroImage />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-r from-secondary-background via-secondary-background/95 to-secondary-background/0 sm:via-secondary-background/90" aria-hidden="true" />
 
-          {/* Card Gratis Ongkir */}
-          <div className="absolute left-6 top-1/2 z-30 -translate-y-1/2 rounded-2xl bg-white px-6 py-4 shadow-xl">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-2xl">
-                🚚
-              </div>
-
-              <div>
-                <h3 className="text-lg font-semibold">Gratis Ongkir</h3>
-
-                <p className="text-sm text-gray-500">Seluruh Indonesia</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Card Pesanan */}
-          <div className="absolute bottom-10 right-6 z-30 rounded-2xl bg-white px-6 py-4 shadow-xl">
-            <h3 className="font-semibold">✓ Pesanan Dikonfirmasi</h3>
-
-            <div className="mt-2 h-2 w-48 rounded-full bg-gray-200">
-              <div className="h-full w-3/4 rounded-full bg-green-500" />
-            </div>
-
-            <p className="mt-2 text-sm text-gray-500">Dalam Pengiriman • 75%</p>
-          </div>
-        </div>
-
-        {/* KANAN - TEXT HERO */}
-        <div>
-          <h1 className="text-5xl font-bold leading-tight text-gray-900 lg:text-6xl">
-            Belanja Lebih
-            <br />
-            <span className="text-blue-600">Cerdas,</span> Hidup Lebih Baik.
-          </h1>
-
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-500">
-            Temukan jutaan produk pilihan dari berbagai brand terpercaya dengan
-            harga terbaik.
+      <div className="relative mx-auto flex min-h-[620px] max-w-7xl items-center px-5 py-16 sm:min-h-[680px] sm:px-8 lg:min-h-[min(78vh,780px)] lg:px-8">
+        <div className="max-w-2xl">
+          <BrandLogo size="md" className="mb-10" />
+          <p className="mb-5 text-xs font-medium uppercase tracking-[0.24em] text-text-secondary sm:text-sm">
+            Pilihan untuk keseharian
           </p>
-
-          {/* ACTION BUTTONS */}
-          <div className="mt-8 flex flex-wrap gap-4">
-            <button
-              type="button"
-              onClick={handleShopNow}
-              className="rounded-xl bg-blue-600 px-8 py-4 text-white transition duration-300 hover:scale-105 hover:bg-blue-700"
-            >
-              Belanja Sekarang
+          <h1 id="home-hero-title" className="max-w-[11ch] font-display text-5xl font-normal leading-[1.02] tracking-[-0.045em] text-text-primary sm:text-6xl lg:text-7xl">
+            Hal baik dimulai dari pilihan yang tepat.
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-text-secondary sm:text-lg">
+            Temukan teknologi, perangkat, dan benda pilihan untuk cara hidup yang kamu jalani.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-5">
+            <button type="button" onClick={() => navigate("/product")} className="inline-flex items-center gap-3 border-b border-accent-primary pb-2 text-sm font-semibold text-text-primary transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-primary">
+              Jelajahi koleksi <ArrowRight size={16} aria-hidden="true" />
             </button>
-
-            <button
-              type="button"
-              onClick={handleViewCatalog}
-              className="rounded-xl border border-gray-300 px-8 py-4 transition duration-300 hover:scale-105 hover:bg-gray-100"
-            >
-              Lihat Katalog
-            </button>
+            <span className="text-sm text-text-secondary">Elektronik · gaya hidup · lainnya</span>
+          </div>
+          <div className="mt-14 hidden items-center gap-3 text-xs uppercase tracking-[0.18em] text-text-secondary sm:flex">
+            <ArrowDownRight size={16} aria-hidden="true" />
+            Temukan sesuatu yang baru
           </div>
         </div>
+      </div>
+      <div className="pointer-events-none absolute bottom-5 right-6 hidden text-xs uppercase tracking-[0.18em] text-forest-ink/70 sm:block lg:right-10">
+        Marchel Store · Marketplace
       </div>
     </section>
   );

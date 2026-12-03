@@ -7,7 +7,7 @@ import {
   Tags,
   X,
 } from "lucide-react";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 import {
   createCategory,
   getAdminCategories,

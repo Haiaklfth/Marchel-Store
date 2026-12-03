@@ -9,7 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 import {
   createProduct,
   deleteProduct,
@@ -343,6 +343,7 @@ function AdminProducts() {
                               "/images/products/placeholder.webp";
                           }}
                           alt={product.name}
+                          loading="lazy"
                           className="h-14 w-14 rounded-xl bg-slate-50 object-contain p-2"
                         />
                         <div className="min-w-0">
@@ -663,7 +664,7 @@ function CategoryField({
   onChange,
   value,
 }) {
-  const className = `mt-2 w-full rounded-xl border px-3 py-2.5 text-sm text-slate-900 outline-none transition ${
+  const className = `admin-select ui-control mt-2 w-full rounded-xl border px-3 py-2.5 text-sm text-slate-900 outline-none transition ${
     error
       ? "border-red-300 focus:border-red-500"
       : "border-slate-200 focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100"

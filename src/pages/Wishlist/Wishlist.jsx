@@ -1,20 +1,15 @@
 import { getProductImage } from "../../utils/productImage";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ShoppingCart, Heart } from "lucide-react";
 
 function Wishlist() {
-  const [wishlistItems, setWishlistItems] = useState([]);
+  const [wishlistItems, setWishlistItems] = useState(() =>
+    JSON.parse(localStorage.getItem("wishlist")) || [],
+  );
 
   // =========================
   // LOAD WISHLIST
   // =========================
-
-  useEffect(() => {
-    const savedWishlist =
-      JSON.parse(localStorage.getItem("wishlist")) || [];
-
-    setWishlistItems(savedWishlist);
-  }, []);
 
   // =========================
   // REMOVE WISHLIST
@@ -193,6 +188,7 @@ function Wishlist() {
                       event.currentTarget.src = "/images/products/placeholder.webp";
                     }}
                 alt={item.name}
+                loading="lazy"
                 className="w-full h-full object-contain p-6"
               />
 

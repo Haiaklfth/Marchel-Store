@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { getProductById } from "../../services/productService";
 import { getProductImage } from "../../utils/productImage";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 
 function ProductDetail() {
   const { id } = useParams();
@@ -388,6 +388,7 @@ function ProductDetail() {
                       "/images/products/placeholder.webp";
                   }}
                   alt={`${product.name} thumbnail ${thumbnail}`}
+                  loading="lazy"
                   className="h-full w-full object-contain"
                 />
               </div>

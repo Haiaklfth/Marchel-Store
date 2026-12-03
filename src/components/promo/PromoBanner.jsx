@@ -1,51 +1,36 @@
-import { ArrowRight, Tag } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 function PromoBanner() {
+  const [revealRef, revealClassName] = useScrollReveal();
   const navigate = useNavigate();
 
-  const handleViewPromo = () => {
-    navigate("/product");
-  };
-
   return (
-    <section className="mx-auto max-w-7xl px-6 py-10">
-      <div className="relative overflow-hidden rounded-3xl bg-blue-600 px-8 py-12 text-white md:px-14">
-
-        {/* Decorative circles */}
-        <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10" />
-        <div className="absolute -bottom-32 right-32 h-72 w-72 rounded-full bg-white/10" />
-
-        <div className="relative z-10 max-w-2xl">
-          <div className="mb-4 flex items-center gap-2">
-            <Tag size={22} />
-
-            <span className="font-semibold">
-              Promo Spesial Marchel Store
+    <section ref={revealRef} className={`${revealClassName} mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10`}>
+      <div className="flex flex-col gap-7 rounded-3xl border border-midnight-border bg-card-surface p-6 sm:p-9 md:flex-row md:items-center md:justify-between md:px-12">
+        <div className="max-w-2xl">
+          <div className="mb-4 flex items-center gap-3 text-sm font-medium text-text-secondary">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-elevated-panel text-accent-primary">
+              <Compass size={19} aria-hidden="true" />
             </span>
+            Katalog Marchel Store
           </div>
-
-          <h2 className="text-3xl font-bold leading-tight md:text-4xl">
-            Belanja Sekarang,
-            <br />
-            Dapatkan Cashback Hingga
-            <span className="text-blue-200"> Rp500.000!</span>
+          <h2 className="text-2xl font-semibold leading-tight text-text-primary sm:text-3xl">
+            Temukan pilihan baru untuk keseharianmu.
           </h2>
-
-          <p className="mt-4 max-w-xl text-blue-100">
-            Nikmati berbagai promo menarik untuk produk pilihan.
-            Jangan sampai kelewatan kesempatan belanja dengan harga terbaik.
+          <p className="mt-3 max-w-xl leading-7 text-text-secondary">
+            Telusuri koleksi gadget, elektronik, fashion, dan lifestyle.
           </p>
-
-          <button
-            type="button"
-            onClick={handleViewPromo}
-            className="mt-7 flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-blue-600 transition hover:bg-blue-50"
-          >
-            Lihat Promo
-            <ArrowRight size={18} />
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={() => navigate("/product")}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-midnight-border px-5 py-3 font-medium text-text-primary transition duration-300 hover:border-accent-primary hover:bg-elevated-panel active:scale-[.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+        >
+          Jelajahi Produk
+          <ArrowRight size={17} aria-hidden="true" />
+        </button>
       </div>
     </section>
   );

@@ -1,34 +1,51 @@
 const express = require("express");
-const prisma = require("../prisma");
 
-const router = express.Router();
+function createCategoryRoutes({ prisma }) {
+  const router = express.Router();
 
-router.get("/", async (req, res) => {
-  try {
-    const categories = await prisma.category.findMany({
-      where: { isActive: true },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        isActive: true,
-      },
-      orderBy: { name: "asc" },
-    });
+  router.get("/", async (req, res) => {
+    console.log("[category-query] request-start");
+    let queryStartedAt;
 
-    return res.json({
-      status: "OK",
-      total: categories.length,
-      data: categories,
-    });
-  } catch (error) {
-    console.error("Gagal mengambil kategori:", error);
+    try {
+      console.log("[category-query] query-start");
+      queryStartedAt = Date.now();
 
-    return res.status(500).json({
-      status: "ERROR",
-      message: "Gagal mengambil data kategori.",
-    });
-  }
-});
+      const categories = await prisma.category.findMany({
+        where: { isActive: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          isActive: true,
+        },
+        orderBy: { name: "asc" },
+      });
 
-module.exports = router;
+      console.log(
+        `[category-query] query-success durationMs=${Date.now() - queryStartedAt}`,
+      );
+
+      return res.json({
+        status: "OK",
+        total: categories.length,
+        data: categories,
+      });
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+
+      console.error(
+        `[category-query] query-error durationMs=${Date.now() - queryStartedAt} error=${errorName}`,
+      );
+
+      return res.status(500).json({
+        status: "ERROR",
+        message: "Gagal mengambil data kategori.",
+      });
+    }
+  });
+
+  return router;
+}
+
+module.exports = createCategoryRoutes;

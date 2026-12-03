@@ -1,15 +1,10 @@
 const express = require("express");
-const prisma = require("../prisma");
-const {
-  requireAdmin,
-  requireAuth,
-} = require("../middleware/authMiddleware");
 
-const router = express.Router();
+function createAdminUserRoutes({ prisma, auth }) {
+  const router = express.Router();
+  router.use(auth.requireAuth, auth.requireAdmin);
 
-router.use(requireAuth, requireAdmin);
-
-router.get("/", async (req, res) => {
+  router.get("/", async (req, res) => {
   try {
     const users = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
@@ -35,9 +30,116 @@ router.get("/", async (req, res) => {
       message: "Gagal mengambil data pengguna.",
     });
   }
-});
+  });
 
-router.delete("/:id", async (req, res) => {
+  router.patch("/:id/role", async (req, res) => {
+    const { id } = req.params;
+    const { role } = req.body || {};
+    const allowedRoles = new Set(["CUSTOMER", "ADMIN"]);
+
+    if (!id || typeof id !== "string") {
+      return res.status(400).json({
+        status: "ERROR",
+        message: "ID pengguna tidak valid.",
+      });
+    }
+
+    if (typeof role !== "string" || !allowedRoles.has(role)) {
+      return res.status(400).json({
+        status: "ERROR",
+        message: "Role pengguna tidak valid.",
+      });
+    }
+
+    try {
+      const user = await prisma.$transaction(
+        async (transaction) => {
+          const targetUser = await transaction.user.findUnique({
+            where: { id },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              createdAt: true,
+            },
+          });
+
+          if (!targetUser) {
+            const error = new Error("Pengguna tidak ditemukan.");
+            error.statusCode = 404;
+            throw error;
+          }
+
+          if (targetUser.id === req.user.sub) {
+            const error = new Error(
+              "Akun ADMIN yang sedang digunakan tidak dapat diubah.",
+            );
+            error.statusCode = 400;
+            throw error;
+          }
+
+          if (targetUser.role === role) {
+            return targetUser;
+          }
+
+          if (targetUser.role === "ADMIN" && role === "CUSTOMER") {
+            const adminCount = await transaction.user.count({
+              where: { role: "ADMIN" },
+            });
+
+            if (adminCount <= 1) {
+              const error = new Error(
+                "ADMIN terakhir tidak dapat diubah menjadi CUSTOMER.",
+              );
+              error.statusCode = 409;
+              throw error;
+            }
+          }
+
+          return transaction.user.update({
+            where: { id },
+            data: { role },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              createdAt: true,
+            },
+          });
+        },
+        { isolationLevel: "Serializable" },
+      );
+
+      return res.json({
+        status: "OK",
+        data: user,
+      });
+    } catch (error) {
+      if (error.statusCode) {
+        return res.status(error.statusCode).json({
+          status: "ERROR",
+          message: error.message,
+        });
+      }
+
+      if (error.code === "P2034") {
+        return res.status(409).json({
+          status: "ERROR",
+          message: "Perubahan role bertabrakan. Silakan coba lagi.",
+        });
+      }
+
+      console.error("Gagal memperbarui role pengguna admin:", error);
+      return res.status(500).json({
+        status: "ERROR",
+        message: "Gagal memperbarui role pengguna.",
+      });
+    }
+  });
+
+  router.delete("/:id", async (req, res) => {
   const { id } = req.params;
 
   if (!id || typeof id !== "string") {
@@ -124,6 +226,9 @@ router.delete("/:id", async (req, res) => {
       message: "Gagal menghapus pengguna.",
     });
   }
-});
+  });
 
-module.exports = router;
+  return router;
+}
+
+module.exports = createAdminUserRoutes;

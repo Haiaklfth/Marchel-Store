@@ -1,14 +1,17 @@
 
-import { useLocation, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useParams, Link } from "react-router-dom";
 import {
-  CheckCircle2,
   Package,
   MapPin,
   CreditCard,
   ArrowRight,
   ShoppingBag,
   ClipboardList,
+  Copy,
 } from "lucide-react";
+import { useToast } from "../../contexts/useToast";
+import { getOrderById } from "../../services/orderService";
 
 const formatRupiah = (number) =>
   new Intl.NumberFormat("id-ID", {
@@ -54,16 +57,70 @@ const getStatusBadgeStyle = (status) => {
 
 const getPaymentMessage = (paymentMethod) => {
   if (paymentMethod === "cod") {
-    return "Pembayaran dilakukan saat pesanan diterima.";
+    return "Pilihan COD tercatat pada tampilan ini. Pembayaran belum dikonfirmasi oleh sistem.";
   }
 
-  return "Ini merupakan konfirmasi pesanan dari simulasi frontend. Pembayaran belum diproses secara nyata.";
+  return "Pesanan dicatat, tetapi metode pembayaran belum diproses atau dikonfirmasi oleh gateway. Midtrans belum terintegrasi.";
 };
 
 function OrderSuccess() {
   const location = useLocation();
+  const { orderId } = useParams();
+  const { showToast } = useToast();
+  const [orderResult, setOrderResult] = useState(null);
 
-  const order = location.state?.order || null;
+  useEffect(() => {
+    if (!orderId) return undefined;
+
+    let active = true;
+    getOrderById(orderId)
+      .then((storedOrder) => {
+        if (!active) return;
+        setOrderResult({ orderId, order: storedOrder, error: "" });
+      })
+      .catch((error) => {
+        if (!active) return;
+        setOrderResult({
+          orderId,
+          order: null,
+          error: error.response?.data?.message || "Detail pesanan tidak dapat dimuat.",
+        });
+      });
+
+    return () => { active = false; };
+  }, [orderId]);
+
+  const currentOrderResult = orderResult?.orderId === orderId ? orderResult : null;
+  const navigationOrder = location.state?.order;
+  const order = orderId
+    ? currentOrderResult?.order
+      ? {
+          ...navigationOrder,
+          ...currentOrderResult.order,
+          customer: { ...(navigationOrder?.customer || {}), ...(currentOrderResult.order.customer || {}) },
+          shipping: currentOrderResult.order.shipping || navigationOrder?.shipping || {},
+          subtotal: navigationOrder?.subtotal ?? currentOrderResult.order.subtotal,
+          shippingCost: navigationOrder?.shippingCost ?? currentOrderResult.order.shippingCost,
+        }
+      : null
+    : navigationOrder || null;
+  const isLoading = Boolean(orderId && !currentOrderResult);
+  const loadError = currentOrderResult?.error || "";
+
+  const copyAccountNumber = async (accountNumber) => {
+    if (!accountNumber) return;
+
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      showToast("Nomor rekening berhasil disalin.", "success");
+    } catch {
+      showToast("Nomor rekening tidak dapat disalin. Silakan salin secara manual.", "error");
+    }
+  };
+
+  if (isLoading) {
+    return <section className="mx-auto max-w-2xl px-6 py-20 text-center text-gray-500" aria-live="polite">Memuat detail pesanan...</section>;
+  }
 
   if (!order) {
     return (
@@ -73,12 +130,11 @@ function OrderSuccess() {
         </div>
 
         <h1 className="mt-6 text-2xl font-bold text-gray-900">
-          Pesanan Tidak Ditemukan
+          {loadError ? "Detail Pesanan Tidak Tersedia" : "Pesanan Tidak Ditemukan"}
         </h1>
 
         <p className="mt-3 text-gray-500">
-          Belum ada informasi pesanan yang bisa ditampilkan.
-          Silakan periksa riwayat pesanan kamu.
+          {loadError || "Belum ada informasi pesanan yang bisa ditampilkan. Silakan periksa riwayat pesanan kamu."}
         </p>
 
         <Link
@@ -95,9 +151,16 @@ function OrderSuccess() {
   const customer = order.customer || {};
   const items = Array.isArray(order.items) ? order.items : [];
   const shipping = order.shipping || {};
-  const subtotal = Number(order.subtotal) || 0;
-  const shippingCost = Number(order.shippingCost) || 0;
-  const total = Number(order.total) || subtotal + shippingCost;
+  const subtotal = order.subtotal != null
+    ? Number(order.subtotal) || 0
+    : items.reduce((sum, item) => sum + Number(item.price || 0) * (Number(item.quantity) || 1), 0);
+  const total = order.total != null ? Number(order.total) : subtotal + (Number(order.shippingCost) || 0);
+  const shippingCost = order.shippingCost != null
+    ? Number(order.shippingCost) || 0
+    : Math.max(0, total - subtotal);
+  const transferAccounts = Array.isArray(order.transferAccountSnapshot)
+    ? order.transferAccountSnapshot
+    : [];
 
   const orderDate = order.createdAt
     ? new Date(order.createdAt).toLocaleString("id-ID", {
@@ -111,23 +174,21 @@ function OrderSuccess() {
       <div className="mx-auto max-w-4xl">
         {/* SUCCESS HEADER */}
         <div className="rounded-3xl border border-gray-100 bg-white px-5 py-10 text-center shadow-sm sm:px-10">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-50">
-            <CheckCircle2
-              size={48}
-              strokeWidth={1.8}
-              className="text-green-600"
-            />
+          <div className="order-success-icon mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-50 text-forest-ink" aria-hidden="true">
+            <svg viewBox="0 0 48 48" className="h-12 w-12" fill="none">
+              <path className="order-success-check" d="m13 24 7 7 15-16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </div>
 
-          <p className="mt-6 text-sm font-semibold uppercase tracking-widest text-green-600">
+          <p className="order-success-copy order-success-copy-first mt-6 text-sm font-semibold uppercase tracking-widest text-green-700">
             Pesanan Berhasil Dibuat
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold text-gray-900 sm:text-4xl">
+          <h1 className="order-success-copy order-success-copy-second mt-2 text-3xl font-bold text-gray-900 sm:text-4xl">
             Terima Kasih!
           </h1>
 
-          <p className="mx-auto mt-3 max-w-lg leading-7 text-gray-500">
+          <p className="order-success-copy order-success-copy-third mx-auto mt-3 max-w-lg leading-7 text-gray-500">
             Pesanan kamu sudah tercatat di Marchel Store.
             Simpan nomor pesanan berikut untuk referensi transaksi.
           </p>
@@ -187,6 +248,7 @@ function OrderSuccess() {
                       <img
                         src={item.image}
                         alt={item.name || "Produk"}
+                        loading="lazy"
                         className="h-full w-full object-contain p-2"
                       />
                     </div>
@@ -320,6 +382,49 @@ function OrderSuccess() {
                 {getPaymentMessage(order.paymentMethod)}
               </p>
             </div>
+
+            {order.paymentMethod === "transfer" && (
+              <section className="order-success-copy order-success-payment rounded-2xl border border-midnight-border bg-editorial-paper p-5 shadow-sm sm:p-6" aria-labelledby="bank-transfer-title">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-text-secondary">Instruksi pembayaran</p>
+                    <h2 id="bank-transfer-title" className="mt-1 font-display text-xl font-medium text-forest-ink">Transfer Bank</h2>
+                  </div>
+                  <span className="rounded-full bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800" aria-label="Status pembayaran">
+                    {statusLabels[order.status] || order.status || "Menunggu Pembayaran"}
+                  </span>
+                </div>
+
+                <p className="mt-4 flex justify-between gap-3 text-sm text-text-secondary">
+                  <span>Jumlah transfer</span>
+                  <span className="text-right font-semibold text-forest-ink">{formatRupiah(total)}</span>
+                </p>
+
+                {transferAccounts.length > 0 ? (
+                  <div className="mt-4 space-y-3">
+                    {transferAccounts.map((account, index) => (
+                      <div key={`${account.bankName}-${account.accountNumber}-${index}`} className="rounded-xl border border-midnight-border bg-card-surface p-4">
+                        <p className="text-sm text-text-secondary">{account.bankName}</p>
+                        <p className="mt-1 font-semibold text-text-primary">{account.accountHolder}</p>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                          <span className="break-all font-mono text-lg tracking-wide text-text-primary">{account.accountNumber}</span>
+                          <button type="button" onClick={() => copyAccountNumber(account.accountNumber)} className="inline-flex items-center gap-2 rounded-lg border border-text-secondary px-3 py-2 text-sm font-medium text-text-primary transition duration-250 hover:bg-elevated-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary">
+                            <Copy size={16} aria-hidden="true" />
+                            Salin nomor
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    <p className="text-sm leading-6 text-text-secondary">Selesaikan transfer sesuai jumlah di atas ke salah satu rekening yang tercantum. Pembayaran berstatus Menunggu Pembayaran sampai diverifikasi manual oleh administrator.</p>
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm leading-6 text-amber-950" role="status">
+                    <p className="font-semibold">Instruksi rekening untuk pesanan ini tidak tersedia.</p>
+                    <p className="mt-1">Snapshot rekening tidak tersimpan pada order ini. Jangan transfer ke rekening yang ditambahkan kemudian; hubungi Marchel Store untuk arahan resmi.</p>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
           {/* PAYMENT SUMMARY */}

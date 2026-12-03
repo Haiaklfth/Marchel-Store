@@ -1,27 +1,36 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import {
-  BarChart3,
   Boxes,
   ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
+  X,
   Tags,
   Users,
+  Landmark,
 } from "lucide-react";
+import BrandLogo from "../components/brand/BrandLogo";
 import { useAuth } from "../contexts/authContext";
+import { useRouteTransition } from "../hooks/useRouteTransition";
+import { useRef } from "react";
 
 const navigationItems = [
   { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
   { label: "Produk", to: "/admin/products", icon: Boxes },
   { label: "Kategori", to: "/admin/categories", icon: Tags },
   { label: "Pesanan", to: "/admin/orders", icon: ClipboardList },
+  { label: "Rekening Bank", to: "/admin/bank-accounts", icon: Landmark },
   { label: "Pengguna", to: "/admin/users", icon: Users },
 ];
 
 function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const mainRef = useRef(null);
+  useRouteTransition(mainRef);
 
   const handleLogout = async () => {
     await logout();
@@ -29,14 +38,12 @@ function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-slate-950 text-white lg:flex">
+    <div className="theme-midnight min-h-screen bg-slate-50 text-slate-900">
+      {isMenuOpen && <button type="button" aria-label="Tutup menu admin" onClick={() => setIsMenuOpen(false)} className="fixed inset-0 z-30 bg-black/60 lg:hidden" />}
+      <aside id="admin-sidebar" className={`fixed inset-y-0 left-0 z-40 w-72 flex-col bg-slate-950 text-white transition-transform lg:flex ${isMenuOpen ? "flex translate-x-0" : "hidden -translate-x-full lg:translate-x-0"}`}>
         <div className="flex h-20 items-center gap-3 border-b border-white/10 px-7">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB]">
-            <BarChart3 size={22} />
-          </div>
           <div>
-            <p className="text-lg font-bold tracking-tight">Marchel Store</p>
+            <BrandLogo size="sm" />
             <p className="text-xs text-slate-400">Admin Panel</p>
           </div>
         </div>
@@ -50,6 +57,7 @@ function AdminLayout() {
               key={label}
               to={to}
               end={end}
+              onClick={() => setIsMenuOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
                   isActive
@@ -85,10 +93,13 @@ function AdminLayout() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              aria-label="Buka menu admin"
+              aria-label={isMenuOpen ? "Tutup menu admin" : "Buka menu admin"}
+              aria-expanded={isMenuOpen}
+              aria-controls="admin-sidebar"
+              onClick={() => setIsMenuOpen((open) => !open)}
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
             >
-              <Menu size={22} />
+              {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
             <div>
               <p className="text-sm text-slate-500">Administrator</p>
@@ -100,7 +111,7 @@ function AdminLayout() {
           </span>
         </header>
 
-        <main className="min-h-[calc(100vh-5rem)] p-5 sm:p-8">
+        <main ref={mainRef} className="min-h-[calc(100vh-5rem)] p-5 sm:p-8">
           <Outlet />
         </main>
       </div>

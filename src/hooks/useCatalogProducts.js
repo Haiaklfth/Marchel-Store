@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { getProducts } from "../services/productService";
 
+let catalogRequest;
+
 function normalizeProduct(product) {
   return {
     ...product,
@@ -26,11 +28,16 @@ export function useCatalogProducts() {
         setLoading(true);
         setError("");
 
-        const result = await getProducts();
+        catalogRequest ??= getProducts()
+          .then((result) => result.map(normalizeProduct))
+          .finally(() => {
+            catalogRequest = undefined;
+          });
+        const result = await catalogRequest;
 
         if (!active) return;
 
-        setProducts(result.map(normalizeProduct));
+        setProducts(result);
       } catch (requestError) {
         console.error("Gagal mengambil katalog produk:", requestError);
 

@@ -1,3 +1,6 @@
+import { Link } from "react-router-dom";
+import BrandLogo from "../brand/BrandLogo";
+
 function Footer() {
   return (
     <footer className="bg-gray-950 text-gray-300 mt-20">
@@ -10,36 +13,18 @@ function Footer() {
           {/* Brand */}
           <div className="lg:col-span-2">
 
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-11 h-11 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-xl">
-                M
-              </div>
-
-              <h2 className="text-2xl font-bold text-white">
-                Marchel<span className="text-blue-500">Store</span>
-              </h2>
-            </div>
+            <Link to="/" aria-label="Marchel Store, halaman utama" className="mb-5 inline-flex rounded-sm focus-visible:outline-2 focus-visible:outline-accent-primary">
+              <BrandLogo size="lg" />
+            </Link>
 
             <p className="text-gray-400 leading-relaxed max-w-md">
-              Marchel Store adalah marketplace modern yang menyediakan
-              berbagai produk pilihan dengan harga terbaik dan pengalaman
-              belanja yang mudah, aman, dan nyaman.
+              Jelajahi produk elektronik, gadget, fashion, dan lifestyle melalui katalog Marchel Store.
             </p>
 
             {/* Contact */}
             <div className="mt-6 space-y-3 text-sm">
 
-              <p>
-                📍 Jakarta, Indonesia
-              </p>
-
-              <p>
-                ✉️ support@marchelstore.com
-              </p>
-
-              <p>
-                ☎️ +62 812-3456-7890
-              </p>
+              <p>Informasi kontak resmi akan ditambahkan setelah tersedia.</p>
 
             </div>
 
@@ -52,21 +37,10 @@ function Footer() {
             </h3>
 
             <ul className="space-y-3 text-gray-400">
-              <li className="hover:text-white cursor-pointer">
-                Tentang Marchel Store
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Karir
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Blog
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Partner
-              </li>
+              <li><Link to="/about" className="hover:text-white">Tentang Marchel Store</Link></li>
+              <li><Link to="/careers" className="hover:text-white">Karir</Link></li>
+              <li><Link to="/blog" className="hover:text-white">Blog</Link></li>
+              <li><Link to="/partners" className="hover:text-white">Partner</Link></li>
             </ul>
           </div>
 
@@ -77,21 +51,10 @@ function Footer() {
             </h3>
 
             <ul className="space-y-3 text-gray-400">
-              <li className="hover:text-white cursor-pointer">
-                Pusat Bantuan
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Cara Belanja
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Pengiriman
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Pengembalian
-              </li>
+              <li><Link to="/help" className="hover:text-white">Pusat Bantuan</Link></li>
+              <li><Link to="/how-to-shop" className="hover:text-white">Cara Belanja</Link></li>
+              <li><Link to="/shipping" className="hover:text-white">Pengiriman</Link></li>
+              <li><Link to="/returns" className="hover:text-white">Pengembalian</Link></li>
             </ul>
           </div>
 
@@ -102,21 +65,10 @@ function Footer() {
             </h3>
 
             <ul className="space-y-3 text-gray-400">
-              <li className="hover:text-white cursor-pointer">
-                Kebijakan Privasi
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Syarat & Ketentuan
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Keamanan
-              </li>
-
-              <li className="hover:text-white cursor-pointer">
-                Ketentuan Pengguna
-              </li>
+              <li><Link to="/privacy" className="hover:text-white">Kebijakan Privasi</Link></li>
+              <li><Link to="/terms" className="hover:text-white">Syarat &amp; Ketentuan</Link></li>
+              <li><Link to="/security" className="hover:text-white">Keamanan</Link></li>
+              <li><Link to="/user-terms" className="hover:text-white">Ketentuan Pengguna</Link></li>
             </ul>
           </div>
 
@@ -132,21 +84,21 @@ function Footer() {
 
             <div className="flex gap-3">
 
-              <button className="w-10 h-10 rounded-full bg-gray-800 hover:bg-blue-600 transition">
+              <span className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
                 IG
-              </button>
+              </span>
 
-              <button className="w-10 h-10 rounded-full bg-gray-800 hover:bg-blue-600 transition">
+              <span className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
                 FB
-              </button>
+              </span>
 
-              <button className="w-10 h-10 rounded-full bg-gray-800 hover:bg-blue-600 transition">
+              <span className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
                 X
-              </button>
+              </span>
 
-              <button className="w-10 h-10 rounded-full bg-gray-800 hover:bg-blue-600 transition">
+              <span className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center">
                 TT
-              </button>
+              </span>
 
             </div>
           </div>
@@ -154,11 +106,11 @@ function Footer() {
           {/* Payment */}
           <div className="text-center md:text-right">
             <p className="text-sm text-gray-500">
-              Pembayaran Aman & Terpercaya
+              Informasi pembayaran mengikuti opsi yang tersedia saat checkout.
             </p>
 
             <p className="text-white font-semibold mt-2">
-              VISA · Mastercard · QRIS · E-Wallet
+              Detail pembayaran akan ditampilkan sebelum pesanan dikirim.
             </p>
           </div>
 

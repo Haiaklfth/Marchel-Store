@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/authContext";
 import { createOrder } from "../../services/orderService";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 
 const formatRupiah = (number) =>
   new Intl.NumberFormat("id-ID", {
@@ -20,8 +20,6 @@ const shippingOptions = [
 
 const paymentOptions = [
   { id: "transfer", name: "Transfer Bank" },
-  { id: "ewallet", name: "E-Wallet" },
-  { id: "cod", name: "Bayar di Tempat (COD)" },
 ];
 
 function Checkout() {
@@ -124,7 +122,7 @@ function Checkout() {
       localStorage.removeItem("cart");
       window.dispatchEvent(new Event("cartUpdated"));
 
-      navigate("/order-success", {
+      navigate(`/order-success/${encodeURIComponent(order.id)}`, {
         state: {
           order: {
             ...order,
@@ -419,8 +417,9 @@ function Checkout() {
               </div>
 
               <p className="mt-4 text-xs text-gray-400">
-                Pilihan pembayaran ini masih berupa simulasi. Belum ada
-                transaksi atau pembayaran uang sungguhan.
+                Pembayaran dilakukan melalui transfer bank manual. Pesanan
+                tetap menunggu pembayaran sampai diverifikasi oleh admin.
+                Midtrans belum terintegrasi.
               </p>
             </div>
           </div>
@@ -443,6 +442,7 @@ function Checkout() {
                       event.currentTarget.src = "/images/products/placeholder.webp";
                     }}
                     alt={item.name}
+                    loading="lazy"
                     className="h-20 w-20 shrink-0 rounded-xl bg-gray-100 object-cover"
                   />
 

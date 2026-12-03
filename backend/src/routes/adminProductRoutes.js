@@ -1,11 +1,4 @@
 const express = require("express");
-const prisma = require("../prisma");
-const {
-  requireAdmin,
-  requireAuth,
-} = require("../middleware/authMiddleware");
-
-const router = express.Router();
 
 function isProvided(value) {
   return value !== undefined;
@@ -178,6 +171,7 @@ const legacyCategorySlugs = new Map([
 async function validateCategory(
   data,
   { partial = false, currentCategory = null } = {},
+  prisma,
 ) {
   if (!isProvided(data.categoryId) && !isProvided(data.category)) {
     if (!partial) {
@@ -271,9 +265,11 @@ function categoryInclude() {
   };
 }
 
-router.use(requireAuth, requireAdmin);
+function createAdminProductRoutes({ prisma, auth }) {
+  const router = express.Router();
+  router.use(auth.requireAuth, auth.requireAdmin);
 
-router.post("/", async (req, res) => {
+  router.post("/", async (req, res) => {
   const validation = validateProductInput(req.body);
 
   if (validation.error) {
@@ -284,7 +280,7 @@ router.post("/", async (req, res) => {
   }
 
   try {
-    const categoryValidation = await validateCategory(validation.data);
+    const categoryValidation = await validateCategory(validation.data, {}, prisma);
     if (categoryValidation.status) {
       return res.status(categoryValidation.status).json({
         status: "ERROR",
@@ -315,9 +311,9 @@ router.post("/", async (req, res) => {
       message: "Gagal menambahkan produk.",
     });
   }
-});
+  });
 
-router.put("/:id", async (req, res) => {
+  router.put("/:id", async (req, res) => {
   const validation = validateProductInput(req.body, { partial: true });
 
   if (validation.error) {
@@ -348,10 +344,14 @@ router.put("/:id", async (req, res) => {
       });
     }
 
-    const categoryValidation = await validateCategory(validation.data, {
-      partial: true,
-      currentCategory: existingProduct.categoryRef,
-    });
+    const categoryValidation = await validateCategory(
+      validation.data,
+      {
+        partial: true,
+        currentCategory: existingProduct.categoryRef,
+      },
+      prisma,
+    );
     if (categoryValidation.status) {
       return res.status(categoryValidation.status).json({
         status: "ERROR",
@@ -390,9 +390,9 @@ router.put("/:id", async (req, res) => {
       message: "Gagal memperbarui produk.",
     });
   }
-});
+  });
 
-router.delete("/:id", async (req, res) => {
+  router.delete("/:id", async (req, res) => {
   try {
     await prisma.product.delete({
       where: { id: req.params.id },
@@ -423,9 +423,12 @@ router.delete("/:id", async (req, res) => {
       message: "Gagal menghapus produk.",
     });
   }
-});
+  });
 
-module.exports = router;
+  return router;
+}
+
+module.exports = createAdminProductRoutes;
 module.exports.legacyCategorySlugs = legacyCategorySlugs;
 module.exports.validateCategory = validateCategory;
 module.exports.validateProductInput = validateProductInput;

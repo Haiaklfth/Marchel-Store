@@ -1,9 +1,11 @@
 import { ShoppingCart, Star, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useToast } from "../../contexts/ToastContext";
+import { useToast } from "../../contexts/useToast";
 import { useCatalogProducts } from "../../hooks/useCatalogProducts";
+import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 function BestSeller() {
+  const [revealRef, revealClassName] = useScrollReveal();
   const { showToast } = useToast();
   const { products, loading, error } = useCatalogProducts();
   const bestSellerProducts = [...products]
@@ -67,42 +69,43 @@ function BestSeller() {
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-6 py-20">
-      <div className="mb-10 flex items-end justify-between gap-4">
+    <section ref={revealRef} className={`${revealClassName} bg-secondary-background py-16 sm:py-20`}>
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="mb-10 flex flex-col items-start justify-between gap-4 border-b border-midnight-border pb-7 sm:mb-12 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex items-center gap-2">
-            <TrendingUp className="text-blue-600" size={22} />
-            <p className="font-semibold text-blue-600">Paling Populer</p>
+          <div className="mb-3 flex items-center gap-2 text-text-secondary">
+            <TrendingUp size={16} aria-hidden="true" />
+            <p className="text-xs font-medium uppercase tracking-[0.2em]">Paling banyak diminati*</p>
           </div>
-          <h2 className="text-3xl font-bold text-slate-900">
+          <h2 className="font-display text-3xl font-normal tracking-tight text-text-primary sm:text-4xl">
             Produk Terlaris
           </h2>
-          <p className="mt-2 text-slate-500">
-            Produk yang paling banyak dibeli pelanggan kami.
+          <p className="mt-3 text-sm text-text-secondary">
+            *Urutan berdasarkan rating dan jumlah ulasan katalog, bukan volume penjualan.
           </p>
         </div>
 
         <Link
           to="/product"
-          className="shrink-0 font-medium text-blue-600 transition hover:text-blue-700"
+          className="shrink-0 border-b border-accent-primary/60 pb-1 text-sm font-medium text-text-primary transition hover:border-accent-primary hover:text-accent-hover"
         >
           Lihat Semua →
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-x-5 gap-y-8 md:grid-cols-2 lg:grid-cols-5">
         {loading && (
-          <p className="col-span-full text-center text-slate-500">
+          <p className="col-span-full py-8 text-center text-text-secondary">
             Memuat produk...
           </p>
         )}
 
         {!loading && error && (
-          <p className="col-span-full text-center text-red-500">{error}</p>
+          <p className="col-span-full py-8 text-center text-red-300" role="alert">{error}</p>
         )}
 
         {!loading && !error && bestSellerProducts.length === 0 && (
-          <p className="col-span-full text-center text-slate-500">
+          <p className="col-span-full py-8 text-center text-text-secondary">
             Belum ada produk tersedia.
           </p>
         )}
@@ -112,13 +115,14 @@ function BestSeller() {
           bestSellerProducts.map((product, index) => (
             <div
               key={product.id}
-              className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              style={{ "--motion-index": index }}
+              className="motion-stagger-item group min-w-0 overflow-hidden border border-midnight-border/75 bg-card-surface transition-[transform,border-color,box-shadow] duration-400 hover:-translate-y-1 hover:border-accent-primary/45 hover:shadow-panel"
             >
               <Link
                 to={`/product/${product.id}`}
-                className="relative flex h-48 items-center justify-center bg-slate-50"
+                className="relative flex aspect-[4/3] items-center justify-center bg-editorial-paper"
               >
-                <div className="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                <div className="absolute left-3 top-3 z-10 flex h-8 min-w-8 items-center justify-center border border-forest-ink/15 bg-editorial-paper/90 px-2 font-display text-sm text-forest-ink">
                   #{index + 1}
                 </div>
                 <img
@@ -128,35 +132,36 @@ function BestSeller() {
                     event.currentTarget.src = "/images/products/placeholder.webp";
                   }}
                   alt={product.name}
-                  className="h-full w-full object-contain p-5 transition duration-300 group-hover:scale-105"
+                  loading="lazy"
+                  className="h-full w-full object-contain p-5 transition-transform duration-400 group-hover:scale-[1.05]"
                 />
               </Link>
 
-              <div className="p-5">
+              <div className="p-4 sm:p-5">
                 <Link
                   to={`/product/${product.id}`}
-                  className="mb-3 block font-semibold text-slate-900 hover:text-blue-600"
+                  className="mb-3 block min-h-12 font-display text-lg leading-snug text-text-primary hover:text-accent-hover"
                 >
                   {product.name}
                 </Link>
 
-                <div className="mb-3 flex items-center gap-1 text-sm">
-                  <Star size={16} className="fill-yellow-400 text-yellow-400" />
-                  <span className="font-medium">{product.rating}</span>
+                <div className="mb-3 flex flex-wrap items-center gap-1 text-sm">
+                  <Star size={15} className="fill-amber-400 text-amber-400" />
+                  <span className="font-medium text-text-primary">{product.rating}</span>
                   <span className="text-slate-400">•</span>
-                  <span className="text-slate-500">
+                  <span className="text-sm text-text-secondary">
                     {product.reviews.toLocaleString("id-ID")} review
                   </span>
                 </div>
 
-                <p className="mb-4 text-lg font-bold text-blue-600">
+                <p className="mb-4 text-lg font-medium text-text-primary">
                   Rp {product.price.toLocaleString("id-ID")}
                 </p>
 
                 <button
                   type="button"
                   onClick={() => handleAddToCart(product)}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-600 px-4 py-3 font-medium text-blue-600 transition hover:bg-blue-600 hover:text-white"
+                  className="flex w-full items-center justify-center gap-2 border border-midnight-border px-3 py-3 text-sm font-medium text-text-primary transition-colors hover:border-accent-primary hover:bg-elevated-panel focus-visible:outline-2 focus-visible:outline-accent-primary"
                 >
                   <ShoppingCart size={18} />
                   Keranjang
@@ -164,6 +169,7 @@ function BestSeller() {
               </div>
             </div>
           ))}
+      </div>
       </div>
     </section>
   );

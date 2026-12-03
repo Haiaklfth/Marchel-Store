@@ -9,3 +9,8 @@ export async function getOrders() {
   const response = await api.get("/orders");
   return response.data.data;
 }
+
+export async function getOrderById(orderId) {
+  const response = await api.get(`/orders/${encodeURIComponent(orderId)}`);
+  return response.data.data;
+}

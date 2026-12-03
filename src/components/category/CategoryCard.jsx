@@ -1,8 +1,9 @@
-
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-function CategoryCard({ name, slug, icon }) {
+function CategoryCard({ name, slug, image }) {
   const navigate = useNavigate();
+  const [imageFailed, setImageFailed] = useState(false);
 
   const handleClick = () => {
     navigate(`/product?category=${encodeURIComponent(slug || name)}`);
@@ -13,13 +14,26 @@ function CategoryCard({ name, slug, icon }) {
       type="button"
       onClick={handleClick}
       aria-label={`Lihat produk kategori ${name}`}
-      className="flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+      className="group flex w-full min-w-0 cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-primary"
     >
-      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-2xl">
-        {icon}
+      <div className="mb-4 aspect-[1.25/1] w-full overflow-hidden bg-editorial-paper sm:aspect-[1.35/1]">
+        {image && !imageFailed ? (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+            className="h-full w-full object-contain p-3 transition-transform duration-600 group-hover:scale-105 sm:p-5"
+          />
+        ) : (
+          <div aria-hidden="true" className="flex h-full items-center justify-center font-display text-5xl text-forest-ink/45">
+            {name?.slice(0, 1)}
+          </div>
+        )}
       </div>
-
-      <h3 className="font-medium text-gray-900">{name}</h3>
+      <h3 className="max-w-full truncate font-display text-lg text-text-primary transition-colors group-hover:text-accent-hover sm:text-xl">
+        {name}
+      </h3>
     </button>
   );
 }
