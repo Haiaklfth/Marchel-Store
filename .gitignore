@@ -35,3 +35,26 @@ backend/.devin/
 *.njsproj
 *.sln
 *.sw?
+
+# AI / agent tooling lokal
+/.agents/
+/skills-lock.json
+
+# Laporan audit & investigasi internal
+/FINAL-MISSION-STATUS-REPORT.md
+/MARCHEL-STORE-DEPLOYMENT-HISTORY-*
+/PHASE-6B-*
+/PHASE-6C.*
+
+# Konfigurasi Postman lokal
+/.postman/
+/postman/
+
+# Cache & artefak fase lama Cloudflare Worker
+/backend/.wrangler/
+/backend/phase6b/
+/backend/phase6c3/
+/backend/scripts/phase6c43-runtime-validation.ps1
+/backend/wrangler.phase6b.jsonc
+/backend/wrangler.phase6b-per-request.jsonc
+/backend/wrangler.phase6c3-test.jsonc
