@@ -58,3 +58,5 @@ backend/.devin/
 /backend/wrangler.phase6b.jsonc
 /backend/wrangler.phase6b-per-request.jsonc
 /backend/wrangler.phase6c3-test.jsonc
+
+/backend/wrangler*.jsonc
