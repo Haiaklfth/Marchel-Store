@@ -44,7 +44,7 @@ function validateCredentials(body, includeName = false) {
   return { name, email, password };
 }
 
-function setAuthCookie(res, user, jwtSecret, nodeEnv) {
+function issueAuthToken(res, user, jwtSecret, nodeEnv) {
   if (!Number.isInteger(user.tokenVersion) || user.tokenVersion < 0) {
     throw new Error("Versi token user tidak valid.");
   }
@@ -54,11 +54,12 @@ function setAuthCookie(res, user, jwtSecret, nodeEnv) {
     { expiresIn: TOKEN_EXPIRY },
   );
   const secure = nodeEnv === "production";
+  const sameSite = secure ? "None" : "Lax";
   const cookie = [
     `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}`,
     "HttpOnly",
     "Path=/",
-    "SameSite=Lax",
+    `SameSite=${sameSite}`,
     `Max-Age=${COOKIE_MAX_AGE / 1000}`,
     secure ? "Secure" : "",
   ]
@@ -66,6 +67,7 @@ function setAuthCookie(res, user, jwtSecret, nodeEnv) {
     .join("; ");
 
   res.setHeader("Set-Cookie", cookie);
+  return token;
 }
 
 function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
@@ -88,10 +90,10 @@ function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
       },
     });
 
-    setAuthCookie(res, user, jwtSecret, nodeEnv);
+    const accessToken = issueAuthToken(res, user, jwtSecret, nodeEnv);
     return res.status(201).json({
       status: "OK",
-      data: { user: publicUser(user) },
+      data: { user: publicUser(user), accessToken },
     });
   } catch (error) {
     if (error.code === "P2002") {
@@ -128,10 +130,10 @@ function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
       });
     }
 
-    setAuthCookie(res, user, jwtSecret, nodeEnv);
+    const accessToken = issueAuthToken(res, user, jwtSecret, nodeEnv);
     return res.json({
       status: "OK",
-      data: { user: publicUser(user) },
+      data: { user: publicUser(user), accessToken },
     });
   } catch (error) {
     console.error("Gagal melakukan login:", error);
@@ -170,11 +172,12 @@ function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
 
   router.post("/logout", async (req, res) => {
   const secure = nodeEnv === "production";
+  const sameSite = secure ? "None" : "Lax";
   const cookie = [
     `${AUTH_COOKIE_NAME}=`,
     "HttpOnly",
     "Path=/",
-    "SameSite=Lax",
+    `SameSite=${sameSite}`,
     "Max-Age=0",
     secure ? "Secure" : "",
   ]

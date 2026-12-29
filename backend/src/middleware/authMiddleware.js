@@ -3,7 +3,14 @@ const jwt = require("jsonwebtoken");
 const AUTH_COOKIE_NAME = "marchel_access_token";
 
 function getTokenFromRequest(req) {
-  if (!req.headers.cookie) return undefined;
+  const authorization = req.headers?.authorization;
+  const bearerMatch =
+    typeof authorization === "string"
+      ? authorization.match(/^Bearer\s+(\S+)$/i)
+      : null;
+  if (bearerMatch) return bearerMatch[1];
+
+  if (!req.headers?.cookie) return undefined;
 
   const cookie = req.headers.cookie.split(";").find((part) => {
     return part.trim().startsWith(`${AUTH_COOKIE_NAME}=`);
