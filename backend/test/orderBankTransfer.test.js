@@ -17,6 +17,9 @@ function createOrderRecord(data) {
     total: data.total,
     paymentMethod: data.paymentMethod,
     transferAccountSnapshot: data.transferAccountSnapshot ?? null,
+    customerSnapshot: data.customerSnapshot ?? null,
+    shippingSnapshot: data.shippingSnapshot ?? null,
+    shippingCost: data.shippingCost ?? null,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     user: { name: "Test Customer", email: "customer@example.com" },
@@ -131,14 +134,44 @@ test("transfer order snapshots all active account details atomically", async () 
     prisma,
     method: "POST",
     url: "/",
-    body: { ...checkoutPayload("transfer"), transferAccountSnapshot: [{ bankName: "untrusted" }] },
+    body: {
+      ...checkoutPayload("transfer"),
+      name: "  Test Customer  ",
+      phone: "  08123456789 ",
+      address: "  Test Street  ",
+      city: " Jakarta ",
+      postalCode: " 12345 ",
+      shippingId: "express",
+      shipping: { id: "fake", name: "Fake", estimate: "now", price: 1 },
+      shippingCost: 1,
+      transferAccountSnapshot: [{ bankName: "untrusted" }],
+    },
   });
 
   assert.equal(response.statusCode, 201);
   assert.equal(response.body.data.status, "PENDING");
   assert.equal(response.body.data.paymentMethod, "transfer");
   assert.deepEqual(response.body.data.transferAccountSnapshot, accounts);
+  assert.deepEqual(response.body.data.customer, {
+    name: "Test Customer",
+    email: "customer@example.com",
+    phone: "08123456789",
+    address: "Test Street",
+    city: "Jakarta",
+    postalCode: "12345",
+    notes: "",
+  });
+  assert.deepEqual(response.body.data.shipping, {
+    id: "express",
+    name: "Express",
+    estimate: "1–2 hari",
+    price: 25000,
+  });
+  assert.equal(response.body.data.shippingCost, 25000);
+  assert.equal(response.body.data.total, 125000);
   assert.deepEqual(calls.orderCreate[0].transferAccountSnapshot, accounts);
+  assert.equal(calls.orderCreate[0].customerSnapshot.address, "Test Street");
+  assert.equal(calls.orderCreate[0].shippingCost, 25000);
   assert.equal(calls.stockUpdates, 1);
   assert.deepEqual(Object.keys(getStoredOrder().transferAccountSnapshot[0]).sort(), [
     "accountHolder", "accountNumber", "bankName",
@@ -179,6 +212,12 @@ test("pelanggan hanya dapat mengambil order miliknya, termasuk order lama bernil
   assert.equal(ownOrder.statusCode, 200);
   assert.equal(ownOrder.body.data.paymentMethod, null);
   assert.equal(ownOrder.body.data.transferAccountSnapshot, null);
+  assert.equal(ownOrder.body.data.shipping, null);
+  assert.equal(ownOrder.body.data.shippingCost, null);
+  assert.deepEqual(ownOrder.body.data.customer, {
+    name: "Test Customer",
+    email: "customer@example.com",
+  });
 
   const otherOrder = await invoke({ prisma, userId: "customer-2", method: "GET", url: "/old-order" });
   assert.equal(otherOrder.statusCode, 404);
@@ -248,12 +287,27 @@ test("checkout calculates totals from database prices, not client-supplied price
       ...checkoutPayload("transfer"),
       items: [{ productId: "product-1", quantity: 1, price: 1 }],
       total: 1,
+      shippingCost: 1,
+      shipping: { id: "fake", name: "Free", price: 0 },
     },
   });
 
   assert.equal(response.statusCode, 201);
   assert.equal(response.body.data.total, 115000);
   assert.equal(response.body.data.items[0].price, 100000);
+  assert.equal(response.body.data.shippingCost, 15000);
+  assert.equal(response.body.data.shipping.price, 15000);
+});
+
+test("order history returns the persisted customer and shipping snapshots", async () => {
+  const { prisma } = createMockPrisma({ bankAccounts: [activeAccount] });
+  await invoke({ prisma, method: "POST", url: "/", body: checkoutPayload("transfer") });
+
+  const response = await invoke({ prisma, method: "GET", url: "/" });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data[0].customer.address, "Test Street");
+  assert.equal(response.body.data[0].shipping.id, "regular");
+  assert.equal(response.body.data[0].shippingCost, 15000);
 });
 
 test("snapshot order lama tetap sama setelah rekening diedit dan dinonaktifkan", async () => {

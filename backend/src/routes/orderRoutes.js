@@ -1,9 +1,9 @@
 const express = require("express");
 
-const shippingPrices = {
-  regular: 15000,
-  express: 25000,
-  "same-day": 35000,
+const shippingOptions = {
+  regular: { id: "regular", name: "Reguler", estimate: "2–4 hari", price: 15000 },
+  express: { id: "express", name: "Express", estimate: "1–2 hari", price: 25000 },
+  "same-day": { id: "same-day", name: "Same Day", estimate: "Hari ini", price: 35000 },
 };
 
 const paymentMethods = new Set(["transfer"]);
@@ -17,8 +17,15 @@ function serializeOrder(order, { includeTransferInstructions = false } = {}) {
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     customer: order.user
-      ? { name: order.user.name, email: order.user.email }
-      : undefined,
+      ? {
+          name: order.user.name,
+          email: order.user.email,
+          ...(order.customerSnapshot || {}),
+        }
+      : order.customerSnapshot ?? undefined,
+    shipping: order.shippingSnapshot ?? null,
+    shippingCost:
+      order.shippingCost == null ? null : Number(order.shippingCost),
     items: order.items.map((item) => ({
       id: item.id,
       productId: item.productId,
@@ -72,7 +79,7 @@ function validateCheckout(body) {
 
   if (
     typeof body.shippingId !== "string" ||
-    !Object.prototype.hasOwnProperty.call(shippingPrices, body.shippingId)
+    !Object.prototype.hasOwnProperty.call(shippingOptions, body.shippingId)
   ) {
     return "Pilihan pengiriman tidak valid.";
   }
@@ -139,7 +146,17 @@ function createOrderRoutes({ prisma, auth }) {
         subtotal += Number(product.price) * quantity;
       }
 
-      const total = subtotal + shippingPrices[req.body.shippingId];
+      const shipping = shippingOptions[req.body.shippingId];
+      const shippingCost = shipping.price;
+      const total = subtotal + shippingCost;
+      const customerSnapshot = {
+        name: req.body.name.trim(),
+        phone: req.body.phone.trim(),
+        address: req.body.address.trim(),
+        city: req.body.city.trim(),
+        postalCode: req.body.postalCode.trim(),
+        notes: typeof req.body.notes === "string" ? req.body.notes.trim() : "",
+      };
       let transferAccountSnapshot = null;
 
       if (req.body.paymentMethod === "transfer") {
@@ -173,6 +190,9 @@ function createOrderRoutes({ prisma, auth }) {
           userId: req.user.sub,
           total,
           paymentMethod: req.body.paymentMethod,
+          customerSnapshot,
+          shippingSnapshot: shipping,
+          shippingCost,
           ...(transferAccountSnapshot
             ? { transferAccountSnapshot }
             : {}),

@@ -92,6 +92,9 @@ model Order {
   total     Decimal     @db.Decimal(12, 2)
   paymentMethod String?
   transferAccountSnapshot Json?
+  customerSnapshot Json?
+  shippingSnapshot Json?
+  shippingCost Decimal?    @db.Decimal(12, 2)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 

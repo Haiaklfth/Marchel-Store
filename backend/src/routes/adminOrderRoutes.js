@@ -57,7 +57,12 @@ function createAdminOrderRoutes({ prisma, auth }) {
         status: order.status,
         total: Number(order.total),
         createdAt: order.createdAt,
-        customer: order.user,
+        customer: order.user
+          ? { ...order.user, ...(order.customerSnapshot || {}) }
+          : order.customerSnapshot ?? null,
+        shipping: order.shippingSnapshot ?? null,
+        shippingCost:
+          order.shippingCost == null ? null : Number(order.shippingCost),
         items: order.items.map((item) => ({
           id: item.id,
           quantity: item.quantity,
@@ -144,7 +149,12 @@ function createAdminOrderRoutes({ prisma, auth }) {
         status: order.status,
         total: Number(order.total),
         createdAt: order.createdAt,
-        customer: order.user,
+        customer: order.user
+          ? { ...order.user, ...(order.customerSnapshot || {}) }
+          : order.customerSnapshot ?? null,
+        shipping: order.shippingSnapshot ?? null,
+        shippingCost:
+          order.shippingCost == null ? null : Number(order.shippingCost),
         items: order.items.map((item) => ({
           id: item.id,
           quantity: item.quantity,
