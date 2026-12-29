@@ -2,9 +2,9 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
+    "start": "npx prisma generate && node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "node --test",
     "test:integration": "cross-env NODE_ENV=test node --test test/adminUserRoutes.integration.test.js",
@@ -17,7 +17,7 @@
     "prisma:test:deploy": "cross-env NODE_ENV=test prisma migrate deploy --config prisma.test.config.ts",
     "prisma:test:dev": "cross-env NODE_ENV=test prisma migrate dev --config prisma.test.config.ts",
     "migrate:data": "node scripts/migrate-local-to-neon.js",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma generate && (prisma skills sync || exit 0)"
   },
   "keywords": [],
   "author": "",
