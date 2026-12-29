@@ -27,6 +27,8 @@ jobs:
           node-version: "22.x"
 
       - name: npm install and prisma generate
+        env:
+          DIRECT_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
         run: |
           npm install
           npx prisma generate
