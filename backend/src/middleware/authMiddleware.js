@@ -1,6 +1,6 @@
-const jwt = require("jsonwebtoken");
-
-const AUTH_COOKIE_NAME = "marchel_access_token";
+const { createUserRepository } = require("../repositories/userRepository");
+const { createTokenService } = require("../services/tokenService");
+const { AUTH_COOKIE_NAME } = require("../constants/auth");
 
 function getTokenFromRequest(req) {
   const authorization = req.headers?.authorization;
@@ -27,14 +27,12 @@ function getTokenFromRequest(req) {
   }
 }
 
-function createAuthMiddleware({ prisma, jwtSecret }) {
-  if (!prisma) {
-    throw new Error("Prisma Client wajib dikonfigurasi.");
-  }
-
-  if (typeof jwtSecret !== "string" || jwtSecret.trim() === "") {
-    throw new Error("JWT_SECRET wajib dikonfigurasi.");
-  }
+function createAuthMiddleware({
+  prisma,
+  jwtSecret,
+  userRepository = createUserRepository(prisma),
+  tokenService = createTokenService({ jwtSecret }),
+}) {
 
   async function requireAuth(req, res, next) {
     const token = getTokenFromRequest(req);
@@ -47,7 +45,7 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
     }
 
     try {
-      const payload = jwt.verify(token, jwtSecret);
+      const payload = tokenService.verify(token);
       if (
         !payload ||
         typeof payload !== "object" ||
@@ -60,10 +58,7 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
         });
       }
 
-      const currentUser = await prisma.user.findUnique({
-        where: { id: payload.sub },
-        select: { id: true, role: true, tokenVersion: true },
-      });
+      const currentUser = await userRepository.findAuthIdentity(payload.sub);
 
       if (
         !currentUser ||
@@ -106,7 +101,7 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
 
     let payload;
     try {
-      payload = jwt.verify(token, jwtSecret);
+      payload = tokenService.verify(token);
     } catch (error) {
       const errorName = error instanceof Error ? error.name : "UnknownError";
       if (errorName === "TokenExpiredError" || errorName === "JsonWebTokenError") {
@@ -126,10 +121,10 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
       return false;
     }
 
-    const result = await prisma.user.updateMany({
-      where: { id: payload.sub, tokenVersion: payload.ver },
-      data: { tokenVersion: { increment: 1 } },
-    });
+    const result = await userRepository.incrementTokenVersion(
+      payload.sub,
+      payload.ver,
+    );
     return result.count === 1;
   }
 

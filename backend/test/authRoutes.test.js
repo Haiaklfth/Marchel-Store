@@ -3,6 +3,10 @@ const test = require("node:test");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const createAuthRoutes = require("../src/routes/authRoutes");
+const { createAuthController } = require("../src/controllers/authController");
+const { createUserRepository } = require("../src/repositories/userRepository");
+const { createAuthService } = require("../src/services/authService");
+const { createTokenService } = require("../src/services/tokenService");
 const { createAuthMiddleware } = require("../src/middleware/authMiddleware");
 
 const jwtSecret = "local-auth-revocation-test-secret";
@@ -27,13 +31,12 @@ function createHarness({ failUpdate = false, nodeEnv = "test" } = {}) {
       },
     },
   };
-  const auth = createAuthMiddleware({ prisma, jwtSecret });
-  const router = createAuthRoutes({
-    prisma,
-    auth,
-    jwtSecret,
-    nodeEnv,
-  });
+  const userRepository = createUserRepository(prisma);
+  const tokenService = createTokenService({ jwtSecret });
+  const auth = createAuthMiddleware({ userRepository, tokenService });
+  const authService = createAuthService({ userRepository, tokenService });
+  const controller = createAuthController({ authService, auth, nodeEnv });
+  const router = createAuthRoutes({ auth, controller });
   return { router, auth, prisma, user, calls };
 }
 

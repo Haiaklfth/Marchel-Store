@@ -11,6 +11,10 @@ const createAdminCategoryRoutes = require("./routes/adminCategoryRoutes");
 const createAdminBankAccountRoutes = require("./routes/adminBankAccountRoutes");
 const createAuthRoutes = require("./routes/authRoutes");
 const createOrderRoutes = require("./routes/orderRoutes");
+const { createUserRepository } = require("./repositories/userRepository");
+const { createAuthService } = require("./services/authService");
+const { createTokenService } = require("./services/tokenService");
+const { createAuthController } = require("./controllers/authController");
 
 function createApp({
   prisma,
@@ -33,7 +37,11 @@ function createApp({
   }
 
   const app = express();
-  const auth = createAuthMiddleware({ prisma, jwtSecret });
+  const userRepository = createUserRepository(prisma);
+  const tokenService = createTokenService({ jwtSecret });
+  const authService = createAuthService({ userRepository, tokenService });
+  const auth = createAuthMiddleware({ userRepository, tokenService });
+  const authController = createAuthController({ authService, auth, nodeEnv });
 
   app.use(
     cors({
@@ -43,7 +51,7 @@ function createApp({
   );
   app.use(express.json());
 
-  app.use("/api/auth", createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }));
+  app.use("/api/auth", createAuthRoutes({ auth, controller: authController }));
   app.use("/api/orders", createOrderRoutes({ prisma, auth }));
   app.use(
     "/api/admin/dashboard",
