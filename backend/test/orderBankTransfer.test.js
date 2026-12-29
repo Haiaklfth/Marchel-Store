@@ -32,7 +32,11 @@ function createOrderRecord(data) {
   };
 }
 
-function createMockPrisma({ bankAccounts = [], initialOrder = null } = {}) {
+function createMockPrisma({
+  bankAccounts = [],
+  initialOrder = null,
+  products = [{ id: "product-1", price: 100000, stock: 5 }],
+} = {}) {
   const calls = {
     transactions: 0,
     bankFindMany: 0,
@@ -43,7 +47,7 @@ function createMockPrisma({ bankAccounts = [], initialOrder = null } = {}) {
   let storedOrder = initialOrder;
   const transaction = {
     product: {
-      findMany: async () => [{ id: "product-1", price: 100000, stock: 5 }],
+      findMany: async () => products.map((product) => ({ ...product })),
       updateMany: async () => { calls.stockUpdates += 1; return { count: 1 }; },
     },
     bankAccount: {
@@ -179,6 +183,77 @@ test("pelanggan hanya dapat mengambil order miliknya, termasuk order lama bernil
   const otherOrder = await invoke({ prisma, userId: "customer-2", method: "GET", url: "/old-order" });
   assert.equal(otherOrder.statusCode, 404);
   assert.deepEqual(calls.orderFindFirst[1], { id: "old-order", userId: "customer-2" });
+});
+
+test("checkout rejects empty items and invalid quantities before opening a transaction", async () => {
+  const invalidPayloads = [
+    { ...checkoutPayload("transfer"), items: [] },
+    { ...checkoutPayload("transfer"), items: [{ productId: "product-1", quantity: 0 }] },
+    { ...checkoutPayload("transfer"), items: [{ productId: "product-1", quantity: "2" }] },
+  ];
+
+  for (const body of invalidPayloads) {
+    const { prisma, calls } = createMockPrisma();
+    const response = await invoke({ prisma, method: "POST", url: "/", body });
+    assert.equal(response.statusCode, 400);
+    assert.equal(calls.transactions, 0);
+    assert.equal(calls.orderCreate.length, 0);
+    assert.equal(calls.stockUpdates, 0);
+  }
+});
+
+test("checkout returns 404 when a requested product is missing", async () => {
+  const { prisma, calls } = createMockPrisma({ products: [] });
+  const response = await invoke({
+    prisma,
+    method: "POST",
+    url: "/",
+    body: checkoutPayload("transfer"),
+  });
+
+  assert.equal(response.statusCode, 404);
+  assert.equal(calls.orderCreate.length, 0);
+  assert.equal(calls.stockUpdates, 0);
+});
+
+test("insufficient stock rejects the whole order without partial stock updates", async () => {
+  const body = {
+    ...checkoutPayload("transfer"),
+    items: [
+      { productId: "product-1", quantity: 1 },
+      { productId: "product-2", quantity: 2 },
+    ],
+  };
+  const { prisma, calls } = createMockPrisma({
+    products: [
+      { id: "product-1", price: 100000, stock: 5 },
+      { id: "product-2", price: 200000, stock: 1 },
+    ],
+  });
+  const response = await invoke({ prisma, method: "POST", url: "/", body });
+
+  assert.equal(response.statusCode, 409);
+  assert.match(response.body.message, /Stok produk tidak mencukupi/);
+  assert.equal(calls.orderCreate.length, 0);
+  assert.equal(calls.stockUpdates, 0);
+});
+
+test("checkout calculates totals from database prices, not client-supplied prices", async () => {
+  const { prisma } = createMockPrisma({ bankAccounts: [activeAccount] });
+  const response = await invoke({
+    prisma,
+    method: "POST",
+    url: "/",
+    body: {
+      ...checkoutPayload("transfer"),
+      items: [{ productId: "product-1", quantity: 1, price: 1 }],
+      total: 1,
+    },
+  });
+
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.body.data.total, 115000);
+  assert.equal(response.body.data.items[0].price, 100000);
 });
 
 test("snapshot order lama tetap sama setelah rekening diedit dan dinonaktifkan", async () => {

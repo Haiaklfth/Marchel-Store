@@ -109,6 +109,34 @@ function invokeLogin(router, password) {
   });
 }
 
+function invokeMe(router, authorization) {
+  return new Promise((resolve, reject) => {
+    const req = {
+      method: "GET",
+      url: "/me",
+      originalUrl: "/me",
+      headers: { authorization },
+      params: {},
+    };
+    const res = {
+      statusCode: 200,
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body) {
+        this.body = body;
+        resolve(this);
+        return this;
+      },
+    };
+
+    router.handle(req, res, (error) => {
+      reject(error || new Error("Current-user route did not send a response."));
+    });
+  });
+}
+
 function responseRecorder() {
   return {
     statusCode: null,
@@ -242,6 +270,20 @@ test("authentication accepts a versioned Bearer token", async () => {
 
   assert.equal(response.statusCode, null);
   assert.equal(continued, true);
+});
+
+test("GET /me restores the current user from a Bearer token", async () => {
+  const { router } = createHarness();
+  const token = jwt.sign(
+    { sub: userId, role: "CUSTOMER", ver: 0 },
+    jwtSecret,
+  );
+
+  const response = await invokeMe(router, `Bearer ${token}`);
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.status, "OK");
+  assert.equal(response.body.data.user.id, userId);
 });
 
 test("logout revokes a Bearer token when cookies are unavailable", async () => {
