@@ -45,8 +45,11 @@ function validateCredentials(body, includeName = false) {
 }
 
 function setAuthCookie(res, user, jwtSecret, nodeEnv) {
+  if (!Number.isInteger(user.tokenVersion) || user.tokenVersion < 0) {
+    throw new Error("Versi token user tidak valid.");
+  }
   const token = jwt.sign(
-    { sub: user.id, role: user.role },
+    { sub: user.id, role: user.role, ver: user.tokenVersion },
     jwtSecret,
     { expiresIn: TOKEN_EXPIRY },
   );
@@ -165,7 +168,7 @@ function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
   }
   });
 
-  router.post("/logout", (req, res) => {
+  router.post("/logout", async (req, res) => {
   const secure = nodeEnv === "production";
   const cookie = [
     `${AUTH_COOKIE_NAME}=`,
@@ -179,6 +182,16 @@ function createAuthRoutes({ prisma, auth, jwtSecret, nodeEnv }) {
     .join("; ");
 
   res.setHeader("Set-Cookie", cookie);
+  try {
+    await auth.revokeCurrentToken(req);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    console.error("Gagal mencabut sesi autentikasi:", errorName);
+    return res.status(500).json({
+      status: "ERROR",
+      message: "Logout gagal diproses.",
+    });
+  }
   return res.json({ status: "OK", message: "Logout berhasil." });
   });
 

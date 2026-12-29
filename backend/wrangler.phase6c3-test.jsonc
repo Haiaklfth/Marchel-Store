@@ -1,0 +1,21 @@
+{
+  "name": "marchel-store-phase6c3-backend-preview",
+  "main": "phase6c3/worker.mjs",
+  "compatibility_date": "2026-11-03",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "enable_nodejs_http_server_modules"
+  ],
+  "workers_dev": false,
+  "vars": {
+    "FRONTEND_URL": "https://marchel-store.pages.dev",
+    "NODE_ENV": "test"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "1523186efbfc4628ad403fe9b58695a3",
+      "remote": true
+    }
+  ]
+}

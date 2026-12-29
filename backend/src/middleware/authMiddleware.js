@@ -55,13 +55,17 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
 
       const currentUser = await prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { id: true, role: true },
+        select: { id: true, role: true, tokenVersion: true },
       });
 
-      if (!currentUser) {
+      if (
+        !currentUser ||
+        !Number.isInteger(payload.ver) ||
+        payload.ver !== currentUser.tokenVersion
+      ) {
         return res.status(401).json({
           status: "ERROR",
-          message: "User tidak ditemukan.",
+          message: "Sesi tidak valid atau sudah dicabut.",
         });
       }
 
@@ -89,6 +93,39 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
     }
   }
 
+  async function revokeCurrentToken(req) {
+    const token = getTokenFromRequest(req);
+    if (!token) return false;
+
+    let payload;
+    try {
+      payload = jwt.verify(token, jwtSecret);
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      if (errorName === "TokenExpiredError" || errorName === "JsonWebTokenError") {
+        return false;
+      }
+      throw error;
+    }
+
+    if (
+      !payload ||
+      typeof payload !== "object" ||
+      typeof payload.sub !== "string" ||
+      payload.sub.length === 0 ||
+      !Number.isInteger(payload.ver) ||
+      payload.ver < 0
+    ) {
+      return false;
+    }
+
+    const result = await prisma.user.updateMany({
+      where: { id: payload.sub, tokenVersion: payload.ver },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    return result.count === 1;
+  }
+
   function requireAdmin(req, res, next) {
     if (req.user?.role !== "ADMIN") {
       return res.status(403).json({
@@ -100,7 +137,7 @@ function createAuthMiddleware({ prisma, jwtSecret }) {
     return next();
   }
 
-  return { requireAuth, requireAdmin };
+  return { requireAuth, requireAdmin, revokeCurrentToken };
 }
 
 module.exports = {

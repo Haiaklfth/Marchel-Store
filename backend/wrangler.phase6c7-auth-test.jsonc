@@ -1,0 +1,21 @@
+{
+  "name": "marchel-store-phase6c7-auth-test",
+  "main": "test/supabase/authIntegrationWorker.mjs",
+  "compatibility_date": "2026-11-03",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "vars": {
+    "NODE_ENV": "test",
+    "JWT_SECRET": "phase6c7-auth-test-secret-change-me-not-production-00000000000000000000000000000000",
+    "SUPABASE_TEST_HYPERDRIVE_ID": "1523186efbfc4628ad403fe9b58695a3"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "1523186efbfc4628ad403fe9b58695a3",
+      "remote": true
+    }
+  ]
+}
