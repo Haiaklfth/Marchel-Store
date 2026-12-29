@@ -7,7 +7,9 @@ if (import.meta.env.PROD && !configuredApiUrl) {
 }
 
 const api = axios.create({
-  baseURL: configuredApiUrl || "http://localhost:5000/api",
+  baseURL:
+    configuredApiUrl ||
+    (import.meta.env.DEV ? "http://localhost:5000/api" : undefined),
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

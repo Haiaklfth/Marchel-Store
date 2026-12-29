@@ -4,7 +4,7 @@
   "description": "",
   "main": "src/server.js",
   "scripts": {
-    "start": "npx prisma generate && node src/server.js",
+    "start": "node ./node_modules/prisma/build/index.js generate && node src/server.js",
     "dev": "nodemon src/server.js",
     "test": "node --test",
     "test:integration": "cross-env NODE_ENV=test node --test test/adminUserRoutes.integration.test.js",
@@ -17,7 +17,7 @@
     "prisma:test:deploy": "cross-env NODE_ENV=test prisma migrate deploy --config prisma.test.config.ts",
     "prisma:test:dev": "cross-env NODE_ENV=test prisma migrate dev --config prisma.test.config.ts",
     "migrate:data": "node scripts/migrate-local-to-neon.js",
-    "postinstall": "prisma generate && (prisma skills sync || exit 0)"
+    "postinstall": "node ./node_modules/prisma/build/index.js generate && (node ./node_modules/prisma/build/index.js skills sync || exit 0)"
   },
   "keywords": [],
   "author": "",
