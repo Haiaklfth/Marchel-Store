@@ -8,7 +8,7 @@ const { createAuthMiddleware } = require("../src/middleware/authMiddleware");
 const jwtSecret = "local-auth-revocation-test-secret";
 const userId = "test-user-1";
 
-function createHarness({ failUpdate = false } = {}) {
+function createHarness({ failUpdate = false, nodeEnv = "test" } = {}) {
   const user = { id: userId, role: "CUSTOMER", tokenVersion: 0 };
   const calls = { updates: 0 };
   const prisma = {
@@ -32,18 +32,21 @@ function createHarness({ failUpdate = false } = {}) {
     prisma,
     auth,
     jwtSecret,
-    nodeEnv: "test",
+    nodeEnv,
   });
   return { router, auth, prisma, user, calls };
 }
 
-function invokeLogout(router, cookie) {
+function invokeLogout(router, cookie, authorization) {
   return new Promise((resolve, reject) => {
     const req = {
       method: "POST",
       url: "/logout",
       originalUrl: "/logout",
-      headers: cookie ? { cookie } : {},
+      headers: {
+        ...(cookie ? { cookie } : {}),
+        ...(authorization ? { authorization } : {}),
+      },
       body: {},
       params: {},
     };
@@ -175,6 +178,7 @@ test("login issues a versioned token and a fresh login works after logout", asyn
 
   const firstCookiePair = firstLogin.headers["Set-Cookie"].split(";")[0];
   const firstToken = decodeURIComponent(firstCookiePair.slice(firstCookiePair.indexOf("=") + 1));
+  assert.equal(firstLogin.body.data.accessToken, firstToken);
   assert.equal(jwt.verify(firstToken, jwtSecret).ver, 0);
 
   const logout = await invokeLogout(
@@ -203,6 +207,62 @@ test("login issues a versioned token and a fresh login works after logout", asyn
     },
   );
   assert.equal(continuedAfterFreshLogin, true);
+});
+
+test("production auth cookies allow cross-site credentials and stay secure", async () => {
+  const { router, user } = createHarness({ nodeEnv: "production" });
+  const password = "valid-test-password";
+  user.password = await bcrypt.hash(password, 4);
+  const login = await invokeLogin(router, password);
+
+  assert.equal(login.statusCode, 200);
+  assert.match(login.headers["Set-Cookie"], /SameSite=None/);
+  assert.match(login.headers["Set-Cookie"], /Secure/);
+});
+
+test("authentication accepts a versioned Bearer token", async () => {
+  const { auth } = createHarness();
+  const token = jwt.sign(
+    { sub: userId, role: "CUSTOMER", ver: 0 },
+    jwtSecret,
+  );
+  const response = responseRecorder();
+  let continued = false;
+
+  await auth.requireAuth(
+    { headers: { authorization: `Bearer ${token}` } },
+    response,
+    () => {
+      continued = true;
+    },
+  );
+
+  assert.equal(response.statusCode, null);
+  assert.equal(continued, true);
+});
+
+test("logout revokes a Bearer token when cookies are unavailable", async () => {
+  const { router, auth, user } = createHarness();
+  const token = jwt.sign(
+    { sub: userId, role: "CUSTOMER", ver: 0 },
+    jwtSecret,
+  );
+
+  const logout = await invokeLogout(router, undefined, `Bearer ${token}`);
+  assert.equal(logout.statusCode, 200);
+  assert.equal(user.tokenVersion, 1);
+
+  const response = responseRecorder();
+  let continued = false;
+  await auth.requireAuth(
+    { headers: { authorization: `Bearer ${token}` } },
+    response,
+    () => {
+      continued = true;
+    },
+  );
+  assert.equal(response.statusCode, 401);
+  assert.equal(continued, false);
 });
 
 test("authentication rejects legacy tokens without a token version", async () => {
